@@ -30,8 +30,9 @@ func _input(event):
 			"y": int(camera.get_global_mouse_position().y/Global.TILESIZE),
 		}
 		
+		# example
 		if gridClick["x"] == map["entities"][0]["pos"]["x"] && gridClick["y"] == map["entities"][0]["pos"]["y"]:
-			print("player clicked")
+			return
 
 
 
@@ -75,6 +76,12 @@ func create_entities():
 		entity.set_script(script)
 		entity.type = i["type"]
 		entity.id = i["id"]
+		if entity.type == "player":
+			add_child(entity)
+			continue
+		
+		entity.speed = Global.entityTranslate[i["type"]]["speed"]
+		entity.texture = Global.entityTranslate[i["type"]]["txtr"]
 		entity.name = Global.entityTranslate[i["type"]]["name"]
 		add_child(entity)
 
@@ -131,6 +138,7 @@ func draw_map():
 			)
 			
 			s.centered = false
+			s.modulate = Color(0.6, 0.6, 0.6, 1.0)
 			s.scale = s.region_rect.size / (Vector2.ONE*Global.TILESIZE)
 			s.position = Vector2(x*Global.TILESIZE, y*Global.TILESIZE)
 			

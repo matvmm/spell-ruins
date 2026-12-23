@@ -2,9 +2,10 @@
 extends Node
 class_name Enemy
 
-var texture: Texture = preload("res://sprites/entities/enemies/skeleton1.png")
+var texture: Texture = preload("res://sprites/tilesets/nulltile.png")
 var type: String
 var id: int
+var speed: int = 1
 
 var movement_script = preload("res://scripts/entities/movement.gd")
 
@@ -29,6 +30,7 @@ func create_movement():
 	var nmv: Node2D = Node2D.new()
 	nmv.set_script(movement_script)
 	nmv.name = "mv"
+	nmv.speed = speed
 	add_child(nmv)
 	mv = nmv
 
@@ -53,7 +55,7 @@ func make_move():
 	if ey < py: ney = 1
 	if ey > py: ney = -1
 	
-	mv.move_self(type, nex, ney)
+	mv.move_self(nex, ney)
 	Global.enemy_moved()
 	draw_self()
 
@@ -72,7 +74,7 @@ func draw_self():
 	tween.start()
 
 func create_self_sprite():
-	if get_node_or_null("ps"): return
+	if get_node_or_null("s"): return
 	
 	var nS: Sprite = Sprite.new()
 	
