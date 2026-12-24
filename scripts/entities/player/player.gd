@@ -20,6 +20,8 @@ func _ready():
 	
 	create_self_sprite()
 	draw_self()
+	
+	Global.connect("playerAttack", self, "spell_cast_select")
 
 func _input(event):
 	if !Global.playerTurn: return
@@ -67,6 +69,9 @@ func move(x: int ,y: int):
 	mv.move_self(x, y)
 	Global.player_moved()
 	draw_self()
+
+func spell_cast_select():
+	print("d")
 
 
 

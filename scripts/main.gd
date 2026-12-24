@@ -7,8 +7,11 @@ var currentMapIndex: int = -1
 var player_script = preload("res://scripts/entities/player/player.gd")
 var enemy_script = preload("res://scripts/entities/enemies/enemy.gd")
 
+var canvaslayer_scene = preload("res://scenes/CanvasLayer.tscn")
+
 
 onready var camera: Camera2D = get_node("camera")
+onready var canvaslayer: CanvasLayer = get_node("CavnasLayer")
 onready var tween: Tween
 
 
@@ -21,6 +24,7 @@ func _ready():
 	draw_map()
 	
 	create_tween()
+	create_ui()
 	create_camera()
 
 func _input(event):
@@ -92,6 +96,11 @@ func find_entity_by_id(id: int):
 	
 	return null
 
+func create_ui():
+	var cl = canvaslayer_scene.instance()
+	add_child(cl)
+	canvaslayer = cl
+
 
 
 # camera
@@ -122,6 +131,13 @@ func create_map():
 func draw_map():
 	var m: Dictionary = Global.maps[currentMapIndex]
 	var ts = load("res://sprites/tilesets/loc" + str(m["loc"]) + ".png")
+	
+	if m["map"] is String:
+		var translatedmap: Array
+		for i in m["map"]:
+			if i == " ": continue
+			translatedmap.append(i)
+		m["map"] = translatedmap
 	
 	for x in m["sx"]:
 		for y in m["sy"]:

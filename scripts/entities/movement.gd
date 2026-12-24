@@ -27,12 +27,12 @@ func move_self(x: int, y: int):
 func check_collisions(pos: Dictionary, id: int = host.id):
 	var index = main.from_xy_to_index(pos["x"], pos["y"])
 	
-	if pos.x < 0 or pos.x >= main.map["sx"] or pos.y < 0 or pos.y >= main.map["sy"]:
+	if pos.x < 0 || pos.x >= main.map["sx"] || pos.y < 0 || pos.y >= main.map["sy"]:
 		return true
 	if Global.mapCollision.get(main.map["map"][index], false):
 		return true
 	
-	if id:
+	if id != null:
 		for i in main.map["entities"]:
 			if i["id"] == id: continue
 			if i["pos"]["x"] == pos["x"] && i["pos"]["y"] == pos["y"]:
