@@ -6,6 +6,7 @@ var texture: Texture = preload("res://sprites/tilesets/nulltile.png")
 var type: String
 var id: int
 var speed: int = 1
+var health: int = 0
 
 var movement_script = preload("res://scripts/entities/movement.gd")
 
@@ -58,6 +59,19 @@ func make_move():
 	mv.move_self(nex, ney)
 	Global.enemy_moved()
 	draw_self()
+
+func change_health(change: int):
+	health += change
+	if health <= 0: die()
+
+func die():
+	for i in main.map["entities"].size():
+		if main.map["entities"][i]["id"] == id:
+			main.map["entities"].remove(i)
+			break
+	
+	Global.disconnect("playerMoved", self, "make_move")
+	queue_free()
 
 
 

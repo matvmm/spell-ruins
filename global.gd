@@ -10,10 +10,12 @@ var modules: Dictionary = {
 	"top": [
 		{
 			"name": "Default top",
-			"desc": "Just a default top.",
+			"desc": "Just a default top, gives +2 distance.",
 			"txtr": Rect2(0, 0, 16, 16),
-			"distance": 3,
-			"effects": [],
+			"effects": {
+				"effectDistance": +2,
+			},
+			"actions": []
 		},
 	],
 	"handle": [
@@ -21,7 +23,17 @@ var modules: Dictionary = {
 			"name": "Default handle",
 			"desc": "Just a default handle.",
 			"txtr": Rect2(0, 16, 16, 16),
-			"effects": [],
+			"effects": {},
+			"actions": []
+		},
+		{
+			"name": "Recoil handle",
+			"desc": "...",
+			"txtr": Rect2(16, 16, 16, 16),
+			"effects": {},
+			"actions": [
+				{"type": "recoil", "distance": 1}
+			]
 		},
 	],
 	"bottom": [
@@ -29,27 +41,23 @@ var modules: Dictionary = {
 			"name": "Default bottom",
 			"desc": "Just a default bottom.",
 			"txtr": Rect2(0, 32, 16, 16),
-			"effects": [],
+			"effects": {},
+			"actions": []
 		},
 	],
 	"extra": [
-		
+		null,
 	],
 }
 
-# effects
-enum topEffects {
-	NOTHING,
-}
-enum handleEffects {
-	NOTHING
-}
-enum bottomEffects {
-	NOTHING
-}
-enum extraEffects  {
-	NOTHING
-}
+# effect list
+#
+# effectDistance - add distance to cast spell
+# effectDamage - add damage to cast spell
+
+# action list
+#
+# recoil {distance} - recoil player body
 
 # maps
 var maps: Array = [
@@ -100,10 +108,35 @@ var maps: Array = [
 			"# # d # # # D # #" #11
 			),
 		"entities": [
-			{"id": 0, "type": "player", "pos": {"x": 4, "y": 10}},
+			{"id": 0, "type": "player", "pos": {"x": 2, "y": 10}},
 			{"id": 1, "type": "spider", "pos": {"x": 2, "y": 2}},
 			{"id": 3, "type": "skeleton", "pos": {"x": 5, "y": 1}},
 		]
+	},
+	{   # index: 2
+		"sx": 7,
+		"sy": 13,
+		"loc": 1,
+		"map": (
+			#0 1 2 3 4 5 6
+			"# # # D # # #"+#0
+			"# b . . . . #"+#1
+			"# . . . b . #"+#2
+			"# . . , . . #"+#3
+			"# # . . . # #"+#4
+			"# # . . b # #"+#5
+			"# # . . . # #"+#6
+			"# # . b . # #"+#7
+			"# # . . . # #"+#8
+			"# . . . . . #"+#9
+			"# . . b b . #"+#10
+			"# . . . . . #"+#11
+			"# # # d # # #" #12
+			),
+		"entities": [
+			{"id": 0, "type": "player", "pos": {"x": 3, "y": 11}},
+			{"id": 1, "type": "skeleton", "pos": {"x": 3, "y": 3}},
+		],
 	},
 ]
 var mapTranslate: Dictionary = {
@@ -144,6 +177,10 @@ var entityTranslate: Dictionary = {
 	},
 }
 
+var actionTranslate: Dictionary = {
+	"recoil": "apply_recoil",
+}
+
 # player stats
 var defplayer: Dictionary
 var player: Dictionary = {
@@ -151,10 +188,12 @@ var player: Dictionary = {
 	"health": 6,
 	"modules": {
 		"top"   : 0,
-		"handle": 0,
+		"handle": 1,
 		"bottom": 0,
 		"extra" : 0
-	}
+	},
+	"spellDistance": 1,
+	"spellDamage": 1,
 }
 
 # global stats
@@ -164,12 +203,21 @@ signal playerMoved
 signal playerAttack
 
 
+func count_enemies():
+	var count = 0
+	for i in get_tree().current_scene.map["entities"]:
+		if i["type"] != "player":
+			count += 1
+	return count
+
 func enemy_moved():
 	enemiesToMove -= 1
 	if enemiesToMove <= 0:
-		enemiesToMove = get_tree().current_scene.map["entities"].size()-1
 		playerTurn = true
 
 func player_moved():
+	enemiesToMove = count_enemies()
+	if enemiesToMove <= 0: return
+	
 	playerTurn = false
 	emit_signal("playerMoved")

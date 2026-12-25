@@ -12,17 +12,31 @@ func move_self(x: int, y: int):
 	var entity = main.find_entity_by_id(host.id)
 	if entity == null: return
 	
-	var pos = entity["pos"]
-	var npos = pos
-	for i in speed:
-		npos = {"x": npos["x"] + x, "y": npos["y"] + y}
+	x *= speed
+	y *= speed
 	
-	if x != 0: if host.has_node("s"): if host.get_node("s") is Sprite:
-				host.get_node("s").flip_h = true if x < 0 else false
+	var current_pos = entity["pos"]
 	
-	if check_collisions(npos): return
+	for i in abs(x):
+		var next_pos = {
+			"x": current_pos["x"] + int(sign(x)),
+			"y": current_pos["y"]
+		}
+		if check_collisions(next_pos, host.id): break
+		current_pos = next_pos
 	
-	entity["pos"] = npos
+	for i in abs(y):
+		var next_pos = {
+			"x": current_pos["x"],
+			"y": current_pos["y"] + int(sign(y))
+		}
+		if check_collisions(next_pos, host.id): break
+		current_pos = next_pos
+	
+	if x != 0 && host.has_node("s") && host.get_node("s") is Sprite:
+		host.get_node("s").flip_h = x < 0
+	
+	entity["pos"] = current_pos
 
 func check_collisions(pos: Dictionary, id: int = host.id):
 	var index = main.from_xy_to_index(pos["x"], pos["y"])

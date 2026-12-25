@@ -3,6 +3,10 @@ extends Node
 class_name Player
 
 var texture: Texture = preload("res://sprites/entities/player/player1.png")
+var isCasting: bool = false
+var isCastingAnimation: bool = false
+var possibleCastingTiles: Array = []
+var lastCastSpellDir: Dictionary = {"x": 0, "y": 0}
 var type: String = "player"
 var id: int
 
@@ -24,7 +28,7 @@ func _ready():
 	Global.connect("playerAttack", self, "spell_cast_select")
 
 func _input(event):
-	if !Global.playerTurn: return
+	if !Global.playerTurn || isCastingAnimation: return
 	
 	if Input.is_action_just_pressed("UP"):    move( 0, -1)
 	if Input.is_action_just_pressed("DOWN"):  move( 0, +1)
@@ -37,22 +41,27 @@ func _input(event):
 			"y": int(main.camera.get_global_mouse_position().y/Global.TILESIZE),
 		}
 		
-		var pos = main.map["entities"][0]["pos"]
-		var dx = abs(gridClick["x"] - pos["x"])
-		var dy = abs(gridClick["y"] - pos["y"])
-		
-		if (dx <= 1 && dy <= 1) && !(dx == 0 && dy == 0):
-			print("dx: ", dx, ", dy: ", dy)
+		if isCasting:
+			for i in possibleCastingTiles:
+				if gridClick["x"] == i["x"] && gridClick["y"] == i["y"]:
+					cast_spell(i)
+		else:
+			var pos = main.map["entities"][0]["pos"]
+			var dx = abs(gridClick["x"] - pos["x"])
+			var dy = abs(gridClick["y"] - pos["y"])
 			
-			if gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]-1: move(-1, -1) # right-up
-			elif gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]+1: move(-1, +1) # right-down
-			elif gridClick["x"] == pos["x"]+1 && gridClick["y"] == pos["y"]-1: move(+1, -1) # left-up
-			elif gridClick["x"] == pos["x"]+1 && gridClick["y"] == pos["y"]+1: move(+1, +1) # left-down
-			
-			elif gridClick["x"] == pos["x"]-1: move(-1,  0) # left
-			elif gridClick["x"] == pos["x"]+1: move(+1,  0) # right
-			elif gridClick["y"] == pos["y"]-1: move( 0, -1) # up
-			elif gridClick["y"] == pos["y"]+1: move( 0, +1) # down
+			if (dx <= 1 && dy <= 1) && !(dx == 0 && dy == 0):
+				print("dx: ", dx, ", dy: ", dy)
+				
+				if gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]-1: move(-1, -1) # right-up
+				elif gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]+1: move(-1, +1) # right-down
+				elif gridClick["x"] == pos["x"]+1 && gridClick["y"] == pos["y"]-1: move(+1, -1) # left-up
+				elif gridClick["x"] == pos["x"]+1 && gridClick["y"] == pos["y"]+1: move(+1, +1) # left-down
+				
+				elif gridClick["x"] == pos["x"]-1: move(-1,  0) # left
+				elif gridClick["x"] == pos["x"]+1: move(+1,  0) # right
+				elif gridClick["y"] == pos["y"]-1: move( 0, -1) # up
+				elif gridClick["y"] == pos["y"]+1: move( 0, +1) # down
 
 
 # logic
@@ -69,13 +78,201 @@ func move(x: int ,y: int):
 	mv.move_self(x, y)
 	Global.player_moved()
 	draw_self()
+	
+	isCasting = false
+	remove_spell_cast_tiles()
+
+func apply_staff_effects():
+	var stats = {
+		"spellDistance": Global.player["spellDistance"],
+		"spellDamage": Global.player["spellDamage"],
+	}
+	
+	for i in ["top", "handle", "bottom", "extra"]:
+		if Global.modules[i][Global.player["modules"][i]] == null: continue
+		var module = Global.modules[i][Global.player["modules"][i]]
+		
+		for o in module["effects"]:
+			if o == "effectDistance":
+				stats["spellDistance"] += module["effects"][o]
+			if o == "effectDamage":
+				stats["spellDamage"] += module["effects"][o]
+	
+	return stats
 
 func spell_cast_select():
-	print("d")
+	if !Global.playerTurn: return
+	
+	isCasting = not isCasting
+	if !isCasting:
+		remove_spell_cast_tiles()
+		return
+	
+	possibleCastingTiles.clear()
+	
+	var pos = main.map["entities"][0]["pos"]
+	var stats = apply_staff_effects()
+	
+	
+	for i in stats["spellDistance"]: # left
+		var dir: int = pos["x"]-1*(i+1)
+		if mv.check_collisions({"x": dir, "y": pos["y"]}):
+			possibleCastingTiles.append({"x": dir, "y": pos["y"]})
+			break
+		possibleCastingTiles.append({"x": dir, "y": pos["y"]})
+	for i in stats["spellDistance"]: # right
+		var dir: int = pos["x"]+1*(i+1)
+		if mv.check_collisions({"x": dir, "y": pos["y"]}):
+			possibleCastingTiles.append({"x": dir, "y": pos["y"]})
+			break
+		possibleCastingTiles.append({"x": dir, "y": pos["y"]})
+	for i in stats["spellDistance"]: # up
+		var dir: int = pos["y"]-1*(i+1)
+		if mv.check_collisions({"x": pos["x"], "y": dir}):
+			possibleCastingTiles.append({"x": pos["x"], "y": dir})
+			break
+		possibleCastingTiles.append({"x": pos["x"], "y": dir})
+	for i in stats["spellDistance"]: # down
+		var dir: int = pos["y"]+1*(i+1)
+		if mv.check_collisions({"x": pos["x"], "y": dir}):
+			possibleCastingTiles.append({"x": pos["x"], "y": dir})
+			break
+		possibleCastingTiles.append({"x": pos["x"], "y": dir})
+	
+#	for i in Global.player["spellDistance"]*4:
+#
+#		var dirLEFT: int = pos["x"]-1*i
+#		var dirRIGHT: int = pos["x"]+1*i
+#		var dirUP: int = pos["y"]-1*i
+#		var dirDOWN: int = pos["y"]+1*i
+#
+#		if !mv.check_collisions({"x": dirLEFT, "y": pos["y"]}): possiblePositions.append({"x": dirLEFT, "y": pos["y"]})
+#		if !mv.check_collisions({"x": dirRIGHT, "y": pos["y"]}): possiblePositions.append({"x": dirRIGHT, "y": pos["y"]})
+#		if !mv.check_collisions({"x": pos["x"], "y": dirUP}): possiblePositions.append({"x": pos["x"], "y": dirUP})
+#		if !mv.check_collisions({"x": pos["x"], "y": dirDOWN}): possiblePositions.append({"x": pos["x"], "y": dirDOWN})
+	
+	draw_spell_cast_tiles(possibleCastingTiles)
+	print(possibleCastingTiles)
+
+func cast_spell(pos: Dictionary):
+	isCasting = false
+	isCastingAnimation = true
+	remove_spell_cast_tiles()
+	
+	lastCastSpellDir["x"] = 0
+	lastCastSpellDir["y"] = 0
+	var ppos: Dictionary = main.map["entities"][0]["pos"]
+	lastCastSpellDir["x"] = -1 if pos["x"] < ppos["x"] else 1
+	if pos["x"] == ppos["x"]: lastCastSpellDir["x"] = 0
+	lastCastSpellDir["y"] = -1 if pos["y"] < ppos["y"] else 1
+	if pos["y"] == ppos["y"]: lastCastSpellDir["y"] = 0
+	
+	var t: float = draw_cast_spell(pos)
+	yield(get_tree().create_timer(t), "timeout")
+	
+	var stats: Dictionary = apply_staff_effects()
+	
+	for i in main.map["entities"]:
+		if i["pos"]["x"] == pos["x"] && i["pos"]["y"] == pos["y"]:
+			i["node"].change_health(-stats["spellDamage"])
+			break
+	
+	apply_staff_effects()
+	apply_cast_actions()
+	remove_drawing_cast_spell()
+	isCastingAnimation = false
+	Global.player_moved()
+
+func apply_cast_actions():
+	for i in ["top", "handle", "bottom", "extra"]:
+		if Global.player["modules"][i] == null: continue
+		var module = Global.modules[i][Global.player["modules"][i]]
+		if module == null: continue
+		
+		if !module.has("actions"): continue
+		
+		for o in module["actions"]:
+			var handler_name = Global.actionTranslate.get(o["type"])
+			if handler_name:
+				call(handler_name, o)
+
+
+
+# actions
+func apply_recoil(action: Dictionary):
+	print("dsddd")
+	var distance: int = 1
+	if "distance" in action:
+		distance = action["distance"]
+	
+	var recoilX = -lastCastSpellDir["x"] * distance
+	var recoilY = -lastCastSpellDir["y"] * distance
+	
+	mv.move_self(recoilX, recoilY)
+	
+	draw_self()
 
 
 
 # drawing
+func draw_cast_spell(pos: Dictionary):
+	var cs: Sprite = Sprite.new()
+	
+	cs.texture = load("res://sprites/spells/spell1.png")
+	cs.z_index = 2
+	cs.centered = true
+	cs.name = "cs"
+	cs.position = Vector2(main.map["entities"][0]["pos"]["x"],main.map["entities"][0]["pos"]["y"])*Global.TILESIZE + Vector2.ONE*Global.TILESIZE/2
+	
+	add_child(cs)
+	
+	tween.interpolate_property(cs, "modulate:a", 0.0, 1.0, 0.2)
+	var speedT = cs.position.distance_to(Vector2(pos["x"],pos["y"])*Global.TILESIZE)*0.005
+	tween.interpolate_property(cs, "position", cs.position, Vector2(pos["x"], pos["y"])*Global.TILESIZE + Vector2.ONE*Global.TILESIZE/2, speedT)
+	tween.start()
+	
+	return speedT
+
+func remove_drawing_cast_spell():
+	if !has_node("cs"): return
+	
+	tween.interpolate_property(get_node("cs"), "modulate:a", 1.0, 0.0, 0.1)
+	tween.interpolate_property(get_node("cs"), "scale", get_node("cs").scale, get_node("cs").scale*2.0, 0.1)
+	tween.start()
+	
+	yield(get_tree().create_timer(0.1), "timeout")
+	get_node("cs").queue_free()
+
+func draw_spell_cast_tiles(positions: Array):
+	var n: Node2D = Node2D.new()
+	n.name = "scts"
+	main.add_child(n)
+	
+	var txtr: Texture = load("res://sprites/other/spell_cast_tiles1.png")
+	for i in positions:
+		var sct: Sprite = Sprite.new()
+		
+		sct.texture = txtr
+		sct.z_index = 1
+		sct.centered = true
+		sct.position = Vector2(i["x"]*Global.TILESIZE+Global.TILESIZE/2, i["y"]*Global.TILESIZE+Global.TILESIZE/2)
+		
+		n.add_child(sct)
+		
+		tween.interpolate_property(sct, "modulate:a", 0.0, 1.0, 0.2, Tween.TRANS_CIRC, Tween.EASE_OUT)
+		tween.interpolate_property(sct, "scale", Vector2.ONE*1.5, Vector2.ONE, 0.1, Tween.TRANS_CIRC, Tween.EASE_OUT)
+		tween.start()
+
+func remove_spell_cast_tiles():
+	if !main.has_node("scts"): return
+	
+	tween.interpolate_property(main.get_node("scts"), "modulate:a", 1.0, 0.0, 0.1, Tween.TRANS_CIRC, Tween.EASE_OUT)
+	tween.start()
+	
+	yield(get_tree().create_timer(0.1), "timeout")
+	
+	main.get_node("scts").queue_free()
+
 func draw_self():
 	var entity = main.find_entity_by_id(id)
 	if entity == null: return

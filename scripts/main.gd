@@ -80,10 +80,12 @@ func create_entities():
 		entity.set_script(script)
 		entity.type = i["type"]
 		entity.id = i["id"]
+		i["node"] = entity
 		if entity.type == "player":
 			add_child(entity)
 			continue
 		
+		entity.health = Global.entityTranslate[i["type"]]["health"]
 		entity.speed = Global.entityTranslate[i["type"]]["speed"]
 		entity.texture = Global.entityTranslate[i["type"]]["txtr"]
 		entity.name = Global.entityTranslate[i["type"]]["name"]
