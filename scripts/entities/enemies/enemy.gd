@@ -84,6 +84,10 @@ func change_health(change: int):
 	if health <= 0: die()
 
 func die():
+	randomize()
+	var random: int = randi()%1
+	if random == 0: drop_item("heal")
+	
 	for i in main.map["entities"].size():
 		if main.map["entities"][i]["id"] == id:
 			main.map["entities"].remove(i)
@@ -91,6 +95,14 @@ func die():
 	
 	Global.disconnect("playerMoved", self, "make_move")
 	queue_free()
+
+func drop_item(itemTYPE: String):
+	var itemID: int = main.map["items"].size()
+	var itemPOS = main.find_entity_by_id(id)["pos"].duplicate()
+	var item = {"id": itemID, "type": itemTYPE, "pos": itemPOS}
+	
+	main.map["items"].append(item)
+	main.create_item(item)
 
 
 

@@ -3,7 +3,7 @@ extends Node
 
 # info
 const TILESIZE: int = 16
-const TILESETCOLS_LOC1: int = 6
+const TILESETCOLS_LOC1: int = 7
 
 # modules
 var modules: Dictionary = {
@@ -42,6 +42,15 @@ var modules: Dictionary = {
 			"effects": {},
 			"actions": [
 				{"type": "recoil", "distance": 1}
+			]
+		},
+		{   # index: 2
+			"name": "MEGA Recoil handle",
+			"desc": "......",
+			"txtr": Rect2(32, 16, 16, 16),
+			"effects": {},
+			"actions": [
+				{"type": "recoil", "distance": 3}
 			]
 		},
 	],
@@ -87,7 +96,7 @@ var maps: Array = [
 			"# . , . . . , . #"+#2
 			"# . . . . . . . #"+#3
 			"# . . . . . . . #"+#4
-			"# . . b b b . . #"+#5
+			"# . b b c b b . #"+#5
 			"# . . . . . . . #"+#6
 			"# . . . . . . . #"+#7
 			"# . . . . . . . #"+#8
@@ -101,57 +110,11 @@ var maps: Array = [
 			{"id": 2, "type": "spider", "pos": {"x": 6, "y": 2}},
 			{"id": 3, "type": "skeleton", "pos": {"x": 2, "y": 9}},
 			{"id": 4, "type": "skeleton", "pos": {"x": 6, "y": 9}},
-		]
-	},
-	{   # index: 1
-		"sx": 9,
-		"sy": 12,
-		"loc": 1,
-		"map": (
-			#0 1 2 3 4 5 6 7 8
-			"# # # # # # # # #"+#0
-			"# b . . . . . , #"+#1
-			"# . , . . . , . #"+#2
-			"# . . . . . . . #"+#3
-			"# . . . # b . . #"+#4
-			"# . . . # . . . #"+#5
-			"# b . . # . . . #"+#6
-			"# b . . # , . . #"+#7
-			"# . . b # b . . #"+#8
-			"# . . . # . , . #"+#9
-			"# . . , # . . . #"+#10
-			"# # d # # # D # #" #11
-			),
-		"entities": [
-			{"id": 0, "type": "player", "pos": {"x": 2, "y": 10}},
-			{"id": 1, "type": "spider", "pos": {"x": 2, "y": 2}},
-			{"id": 3, "type": "skeleton", "pos": {"x": 5, "y": 1}},
-		]
-	},
-	{   # index: 2
-		"sx": 7,
-		"sy": 13,
-		"loc": 1,
-		"map": (
-			#0 1 2 3 4 5 6
-			"# # # D # # #"+#0
-			"# b . . . . #"+#1
-			"# . . . b . #"+#2
-			"# . . , . . #"+#3
-			"# # . . . # #"+#4
-			"# # . . b # #"+#5
-			"# # . . . # #"+#6
-			"# # . b . # #"+#7
-			"# # . . . # #"+#8
-			"# . . . . . #"+#9
-			"# . . b b . #"+#10
-			"# . . . . . #"+#11
-			"# # # d # # #" #12
-			),
-		"entities": [
-			{"id": 0, "type": "player", "pos": {"x": 3, "y": 11}},
-			{"id": 1, "type": "skeleton", "pos": {"x": 3, "y": 3}},
 		],
+		"items":
+			[
+				{"id": 0, "type": "heal", "pos": {"x": 4, "y": 9}},
+			]
 	},
 ]
 var mapTranslate: Dictionary = {
@@ -162,6 +125,7 @@ var mapTranslate: Dictionary = {
 	"d": 4,
 	"D": 4,
 	"oD": 5,
+	"c": 6,
 }
 var mapCollision: Dictionary = {
 	".": false,
@@ -171,6 +135,7 @@ var mapCollision: Dictionary = {
 	"d": true,
 	"D": true,
 	"oD": false,
+	"c": true,
 }
 var entityTranslate: Dictionary = {
 	"player": {
@@ -193,6 +158,13 @@ var entityTranslate: Dictionary = {
 		"speed": 2,
 	},
 }
+var itemTranslate: Dictionary = {
+	"heal": {
+		"name": "Heal",
+		"desc": "Heals you.",
+		"txtr": Rect2(0, 0, 16, 16),
+	},
+}
 
 var actionTranslate: Dictionary = {
 	"recoil": "apply_recoil",
@@ -206,7 +178,7 @@ var player: Dictionary = {
 	"maxhealth": 10,
 	"modules": {
 		"top"   : 1,
-		"handle": 1,
+		"handle": 2,
 		"bottom": 0,
 		"extra" : 0
 	},
@@ -220,6 +192,7 @@ var enemiesToMove: int = 0
 signal playerMoved
 signal playerAttack
 signal playerDamage
+signal playerChangeHealth
 signal roomClear
 
 

@@ -11,6 +11,7 @@ onready var health_label = $bottom/health/health_label
 
 func _ready():
 	staff_button.connect("pressed", self, "_on_staff_button_pressed")
+	Global.connect("playerChangeHealth", self, "draw_health")
 	Global.connect("playerDamage", self, "draw_health")
 	
 	draw_staff()

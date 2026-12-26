@@ -15,6 +15,7 @@ var movement_script = preload("res://scripts/entities/movement.gd")
 onready var main: Node2D = get_parent()
 onready var mv: Node2D = get_node_or_null("mv")
 onready var s: Sprite
+onready var selects: Sprite
 onready var tween: Tween
 
 
@@ -31,38 +32,42 @@ func _ready():
 func _input(event):
 	if !Global.playerTurn || isCastingAnimation: return
 	
-	if Input.is_action_just_pressed("CAST_SPELL"): spell_cast_select()
+#	if Input.is_action_just_pressed("UP"):    move( 0, -1)
+#	if Input.is_action_just_pressed("DOWN"):  move( 0, +1)
+#	if Input.is_action_just_pressed("LEFT"):  move(-1,  0)
+#	if Input.is_action_just_pressed("RIGHT"): move(+1,  0)
 	
-	if event is InputEventMouseButton && event.pressed:
+	if !isCasting: if Input.is_action_just_pressed("CAST_SPELL"): spell_cast_select()
+	
+	if event is InputEventMouse:
 		var gridClick = {
 			"x": int(main.camera.get_global_mouse_position().x/Global.TILESIZE),
 			"y": int(main.camera.get_global_mouse_position().y/Global.TILESIZE),
 		}
 		
-		if isCasting:
-			for i in possibleCastingTiles:
-				if gridClick["x"] == i["x"] && gridClick["y"] == i["y"]:
-					cast_spell(i)
-		else:
-			if Input.is_action_just_pressed("UP"):    move( 0, -1)
-			if Input.is_action_just_pressed("DOWN"):  move( 0, +1)
-			if Input.is_action_just_pressed("LEFT"):  move(-1,  0)
-			if Input.is_action_just_pressed("RIGHT"): move(+1,  0)
-			
-			var pos = main.map["entities"][0]["pos"]
-			var dx = abs(gridClick["x"] - pos["x"])
-			var dy = abs(gridClick["y"] - pos["y"])
-			
-			if (dx <= 1 && dy <= 1) && !(dx == 0 && dy == 0):
-				if gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]-1: move(-1, -1) # right-up
-				elif gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]+1: move(-1, +1) # right-down
-				elif gridClick["x"] == pos["x"]+1 && gridClick["y"] == pos["y"]-1: move(+1, -1) # left-up
-				elif gridClick["x"] == pos["x"]+1 && gridClick["y"] == pos["y"]+1: move(+1, +1) # left-down
+		draw_selected_tile(gridClick)
+		
+		if event is InputEventMouseButton && event.pressed:
+			if isCasting:
+				for i in possibleCastingTiles:
+					if gridClick["x"] == i["x"] && gridClick["y"] == i["y"]:
+						cast_spell(i)
+			else:
 				
-				elif gridClick["x"] == pos["x"]-1: move(-1,  0) # left
-				elif gridClick["x"] == pos["x"]+1: move(+1,  0) # right
-				elif gridClick["y"] == pos["y"]-1: move( 0, -1) # up
-				elif gridClick["y"] == pos["y"]+1: move( 0, +1) # down
+				var pos = main.map["entities"][0]["pos"]
+				var dx = abs(gridClick["x"] - pos["x"])
+				var dy = abs(gridClick["y"] - pos["y"])
+				
+				if (dx <= 1 && dy <= 1) && !(dx == 0 && dy == 0):
+					if gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]-1: move(-1, -1) # right-up
+					elif gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]+1: move(-1, +1) # right-down
+					elif gridClick["x"] == pos["x"]+1 && gridClick["y"] == pos["y"]-1: move(+1, -1) # left-up
+					elif gridClick["x"] == pos["x"]+1 && gridClick["y"] == pos["y"]+1: move(+1, +1) # left-down
+					
+					elif gridClick["x"] == pos["x"]-1: move(-1,  0) # left
+					elif gridClick["x"] == pos["x"]+1: move(+1,  0) # right
+					elif gridClick["y"] == pos["y"]-1: move( 0, -1) # up
+					elif gridClick["y"] == pos["y"]+1: move( 0, +1) # down
 
 
 # logic
@@ -76,11 +81,13 @@ func create_movement():
 func move(x: int ,y: int):
 	if !Global.playerTurn: return
 	
-	mv.move_self(x, y)
+	if !main.interact_with_object_by_pos({"x": main.map["entities"][0]["pos"]["x"]+x, "y": main.map["entities"][0]["pos"]["y"]+y}):
+		mv.move_self(x, y)
+	
+	main.pick_item(main.find_entity_by_id(id)["pos"])
+	
 	Global.player_moved()
 	draw_self()
-	
-	main.check_exit()
 	
 	isCasting = false
 	remove_spell_cast_tiles()
@@ -203,7 +210,6 @@ func apply_cast_actions():
 
 # actions
 func apply_recoil(action: Dictionary):
-	print("dsddd")
 	var distance: int = 1
 	if "distance" in action:
 		distance = action["distance"]
@@ -218,6 +224,19 @@ func apply_recoil(action: Dictionary):
 
 
 # drawing
+func draw_selected_tile(pos: Dictionary):
+	if !selects:
+		var nselects: Sprite = Sprite.new()
+		nselects.name = "selects"
+		nselects.centered = false
+		nselects.texture = load("res://sprites/other/move_tiles1.png")
+		nselects.z_index = 2
+		nselects.modulate.a = 0.1
+		main.add_child(nselects)
+		selects = nselects
+	
+	selects.position = Vector2(pos["x"]*Global.TILESIZE, pos["y"]*Global.TILESIZE)
+
 func _on_player_damage():
 	tween.interpolate_property(s, "modulate:a", 0.2, 1.0, 0.2)
 	tween.interpolate_property(s, "rotation", 0.5, 0.0, 0.2, Tween.TRANS_CIRC, Tween.EASE_OUT)

@@ -6,6 +6,7 @@ var currentMapIndex: int = -1
 
 var player_script = preload("res://scripts/entities/player/player.gd")
 var enemy_script = preload("res://scripts/entities/enemies/enemy.gd")
+var item_script = preload("res://scripts/items/item.gd")
 
 var canvaslayer_scene = preload("res://scenes/CanvasLayer.tscn")
 
@@ -19,7 +20,7 @@ func _ready():
 	currentMapIndex = pick_random_map_index()
 	create_map()
 	
-	create_entities()
+	create_objects()
 	
 	draw_map()
 	
@@ -29,7 +30,7 @@ func _ready():
 	
 	Global.connect("roomClear", self, "_on_room_clear")
 	
-	tween.interpolate_property(camera, "zoom", camera.zoom+Vector2.ONE*0.2, camera.zoom, 1.0, Tween.TRANS_CIRC, Tween.EASE_OUT, 0.2)
+	tween.interpolate_property(camera, "position:y", camera.position.y+16.0, camera.position.y, 1.0, Tween.TRANS_CIRC, Tween.EASE_OUT, 0.2)
 	tween.start()
 	Global.fade_screen(2.0, 0.0)
 
@@ -67,36 +68,47 @@ func create_tween():
 
 # entities
 # logic
-func create_entity(script: Script, eName: String):
-	var e: Node2D = Node2D.new()
-	e.name = eName
-	e.set_script(script)
-	e.type = eName
-	add_child(e)
+func create_objects():
+	for i in map["entities"]: create_entity(i)
+	for i in map["items"]: create_item(i)
 
-func create_entities():
-	for i in map["entities"]:
-		var script: Script
-		if i["type"] == "player":
-			script = player_script
-		else:
-			script = enemy_script
-		
-		var entity: Node2D = Node2D.new()
-		entity.set_script(script)
-		entity.type = i["type"]
-		entity.id = i["id"]
-		i["node"] = entity
-		if entity.type == "player":
-			add_child(entity)
-			continue
-		
-		entity.health = Global.entityTranslate[i["type"]]["health"]
-		entity.damage = Global.entityTranslate[i["type"]]["damage"]
-		entity.speed = Global.entityTranslate[i["type"]]["speed"]
-		entity.texture = Global.entityTranslate[i["type"]]["txtr"]
-		entity.name = Global.entityTranslate[i["type"]]["name"]
-		add_child(entity)
+func create_entity(entity: Dictionary):
+	var script: Script
+	if entity["type"] == "player":
+		script = player_script
+	else:
+		script = enemy_script
+	
+	var Nentity: Node2D = Node2D.new()
+	Nentity.set_script(script)
+	Nentity.type = entity["type"]
+	Nentity.id = entity["id"]
+	entity["node"] = Nentity
+	if entity.type == "player":
+		add_child(Nentity)
+		return
+	
+	Nentity.health = Global.entityTranslate[entity["type"]]["health"]
+	Nentity.damage = Global.entityTranslate[entity["type"]]["damage"]
+	Nentity.speed = Global.entityTranslate[entity["type"]]["speed"]
+	Nentity.texture = Global.entityTranslate[entity["type"]]["txtr"]
+	Nentity.name = Global.entityTranslate[entity["type"]]["name"]
+	add_child(Nentity)
+
+func create_item(item: Dictionary):
+	var Nitem: Node2D = Node2D.new()
+	Nitem.set_script(item_script)
+	Nitem.type = item["type"]
+	Nitem.id = item["id"]
+	item["node"] = Nitem
+	
+	add_child(Nitem)
+
+func pick_item(pos: Dictionary):
+	for i in map["items"]:
+		if i["pos"]["x"] == pos["x"] && i["pos"]["y"] == pos["y"]:
+			i["node"].use()
+			return
 
 func find_entity_by_id(id: int):
 	for i in map["entities"]:
@@ -143,17 +155,16 @@ func _on_room_clear():
 	map["map"][idx] = "oD"
 	draw_map()
 
-func check_exit():
-	var p = find_entity_by_id(0)
-	if p == null: return
-	
-	var pos = p["pos"]
-	
+func interact_with_object_by_pos(pos: Dictionary):
 	if map["map"][from_xy_to_index(pos["x"], pos["y"])] == "oD":
 		Global.playerTurn = true
-		tween.interpolate_property(camera, "zoom", camera.zoom, camera.zoom+Vector2.ONE*0.2, 0.5, Tween.TRANS_CIRC, Tween.EASE_IN)
+		tween.interpolate_property(camera, "position:y", camera.position.y, camera.position.y-16.0, 0.5, Tween.TRANS_CIRC, Tween.EASE_IN)
 		tween.start()
 		Global.fade_screen(0.0, 1.0, "res://scenes/main.tscn", 0.5)
+	if map["map"][from_xy_to_index(pos["x"], pos["y"])] == "c":
+		map["map"][from_xy_to_index(pos["x"], pos["y"])] = "."
+		draw_map()
+		return true
 
 # drawing
 func draw_map():
@@ -169,11 +180,14 @@ func draw_map():
 	
 	if has_node("smap"): get_node("smap").queue_free()
 	
+	var smap: Node2D = Node2D.new()
+	smap.name = "smap"
+	add_child(smap)
+	
 	for x in m["sx"]:
 		for y in m["sy"]:
 			var idx = from_xy_to_index(x, y)
 			
-			var smap: Node2D = Node2D.new()
 			var s: Sprite = Sprite.new()
 			
 			s.texture = ts
@@ -189,7 +203,4 @@ func draw_map():
 			s.scale = s.region_rect.size / (Vector2.ONE*Global.TILESIZE)
 			s.position = Vector2(x*Global.TILESIZE, y*Global.TILESIZE)
 			
-			smap.name = "smap"
-			
-			add_child(smap)
 			smap.add_child(s)
