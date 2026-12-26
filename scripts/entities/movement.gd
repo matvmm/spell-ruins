@@ -17,21 +17,23 @@ func move_self(x: int, y: int):
 	
 	var current_pos = entity["pos"]
 	
-	for i in abs(x):
-		var next_pos = {
-			"x": current_pos["x"] + int(sign(x)),
-			"y": current_pos["y"]
-		}
-		if check_collisions(next_pos, host.id): break
-		current_pos = next_pos
-	
-	for i in abs(y):
-		var next_pos = {
-			"x": current_pos["x"],
-			"y": current_pos["y"] + int(sign(y))
-		}
-		if check_collisions(next_pos, host.id): break
-		current_pos = next_pos
+	for i in int(max(abs(x), abs(y))):
+		var stepX = int(sign(x)) if i < abs(x) else 0
+		var stepY = int(sign(y)) if i < abs(y) else 0
+		var options = [
+			Vector2(stepX, stepY),
+			Vector2(stepX, 0),
+			Vector2(0, stepY),
+		]
+		
+		for o in options:
+			var next_pos = {
+				"x": current_pos["x"] + int(o.x),
+				"y": current_pos["y"] + int(o.y)
+			}
+			if !check_collisions(next_pos, host.id):
+				current_pos = next_pos
+				break
 	
 	if x != 0 && host.has_node("s") && host.get_node("s") is Sprite:
 		host.get_node("s").flip_h = x < 0

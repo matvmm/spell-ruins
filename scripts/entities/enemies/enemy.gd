@@ -7,6 +7,7 @@ var type: String
 var id: int
 var speed: int = 1
 var health: int = 0
+var damage: int = 0
 
 var movement_script = preload("res://scripts/entities/movement.gd")
 
@@ -51,6 +52,11 @@ func make_move():
 	var nex = 0
 	var ney = 0
 	
+	if abs(px - ex) <= 1 && abs(py - ey) <= 1:
+		attack(Vector2(px - ex, py - ey))
+		Global.enemy_moved()
+		return
+	
 	if ex < px: nex = 1
 	if ex > px: nex = -1
 	if ey < py: ney = 1
@@ -60,8 +66,21 @@ func make_move():
 	Global.enemy_moved()
 	draw_self()
 
+func attack(dir: Vector2):
+	tween.interpolate_property(s, "position", s.position, s.position + dir * Global.TILESIZE * 0.5, 0.1, Tween.TRANS_LINEAR)
+	tween.interpolate_property(s, "position", s.position + dir * Global.TILESIZE * 0.5, s.position, 0.15, Tween.TRANS_CIRC, Tween.EASE_OUT, 0.1)
+	tween.start()
+	
+	Global.emit_signal("playerDamage")
+	Global.player["health"] -= damage
+
 func change_health(change: int):
 	health += change
+	
+	tween.interpolate_property(s, "modulate:a", 0.2, 1.0, 0.2)
+	tween.interpolate_property(s, "rotation", 0.5, 0.0, 0.2, Tween.TRANS_CIRC, Tween.EASE_OUT)
+	tween.start()
+	
 	if health <= 0: die()
 
 func die():

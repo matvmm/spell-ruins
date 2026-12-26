@@ -26,14 +26,12 @@ func _ready():
 	draw_self()
 	
 	Global.connect("playerAttack", self, "spell_cast_select")
+	Global.connect("playerDamage", self, "_on_player_damage")
 
 func _input(event):
 	if !Global.playerTurn || isCastingAnimation: return
 	
-	if Input.is_action_just_pressed("UP"):    move( 0, -1)
-	if Input.is_action_just_pressed("DOWN"):  move( 0, +1)
-	if Input.is_action_just_pressed("LEFT"):  move(-1,  0)
-	if Input.is_action_just_pressed("RIGHT"): move(+1,  0)
+	if Input.is_action_just_pressed("CAST_SPELL"): spell_cast_select()
 	
 	if event is InputEventMouseButton && event.pressed:
 		var gridClick = {
@@ -46,13 +44,16 @@ func _input(event):
 				if gridClick["x"] == i["x"] && gridClick["y"] == i["y"]:
 					cast_spell(i)
 		else:
+			if Input.is_action_just_pressed("UP"):    move( 0, -1)
+			if Input.is_action_just_pressed("DOWN"):  move( 0, +1)
+			if Input.is_action_just_pressed("LEFT"):  move(-1,  0)
+			if Input.is_action_just_pressed("RIGHT"): move(+1,  0)
+			
 			var pos = main.map["entities"][0]["pos"]
 			var dx = abs(gridClick["x"] - pos["x"])
 			var dy = abs(gridClick["y"] - pos["y"])
 			
 			if (dx <= 1 && dy <= 1) && !(dx == 0 && dy == 0):
-				print("dx: ", dx, ", dy: ", dy)
-				
 				if gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]-1: move(-1, -1) # right-up
 				elif gridClick["x"] == pos["x"]-1 && gridClick["y"] == pos["y"]+1: move(-1, +1) # right-down
 				elif gridClick["x"] == pos["x"]+1 && gridClick["y"] == pos["y"]-1: move(+1, -1) # left-up
@@ -78,6 +79,8 @@ func move(x: int ,y: int):
 	mv.move_self(x, y)
 	Global.player_moved()
 	draw_self()
+	
+	main.check_exit()
 	
 	isCasting = false
 	remove_spell_cast_tiles()
@@ -215,6 +218,11 @@ func apply_recoil(action: Dictionary):
 
 
 # drawing
+func _on_player_damage():
+	tween.interpolate_property(s, "modulate:a", 0.2, 1.0, 0.2)
+	tween.interpolate_property(s, "rotation", 0.5, 0.0, 0.2, Tween.TRANS_CIRC, Tween.EASE_OUT)
+	tween.start()
+
 func draw_cast_spell(pos: Dictionary):
 	var cs: Sprite = Sprite.new()
 	

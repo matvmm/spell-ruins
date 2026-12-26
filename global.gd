@@ -3,12 +3,12 @@ extends Node
 
 # info
 const TILESIZE: int = 16
-const TILESETCOLS_LOC1: int = 5
+const TILESETCOLS_LOC1: int = 6
 
 # modules
 var modules: Dictionary = {
 	"top": [
-		{
+		{   # index: 0
 			"name": "Default top",
 			"desc": "Just a default top, gives +2 distance.",
 			"txtr": Rect2(0, 0, 16, 16),
@@ -17,16 +17,25 @@ var modules: Dictionary = {
 			},
 			"actions": []
 		},
+		{   # index: 1
+			"name": "Cool top",
+			"desc": "Cool top, gives +4 distance.",
+			"txtr": Rect2(16, 0, 16, 16),
+			"effects": {
+				"effectDistance": +4,
+			},
+			"actions": []
+		},
 	],
 	"handle": [
-		{
+		{   # index: 0
 			"name": "Default handle",
 			"desc": "Just a default handle.",
 			"txtr": Rect2(0, 16, 16, 16),
 			"effects": {},
 			"actions": []
 		},
-		{
+		{   # index: 1
 			"name": "Recoil handle",
 			"desc": "...",
 			"txtr": Rect2(16, 16, 16, 16),
@@ -37,7 +46,7 @@ var modules: Dictionary = {
 		},
 	],
 	"bottom": [
-		{
+		{   # index: 0
 			"name": "Default bottom",
 			"desc": "Just a default bottom.",
 			"txtr": Rect2(0, 32, 16, 16),
@@ -46,7 +55,13 @@ var modules: Dictionary = {
 		},
 	],
 	"extra": [
-		null,
+		{   # index: 0
+			"name": "Nothing",
+			"desc": "Nothing.",
+			"txtr": Rect2(0, 48, 16, 16),
+			"effects": {},
+			"actions": []
+		}
 	],
 }
 
@@ -146,6 +161,7 @@ var mapTranslate: Dictionary = {
 	"b": 3,
 	"d": 4,
 	"D": 4,
+	"oD": 5,
 }
 var mapCollision: Dictionary = {
 	".": false,
@@ -154,6 +170,7 @@ var mapCollision: Dictionary = {
 	"b": true,
 	"d": true,
 	"D": true,
+	"oD": false,
 }
 var entityTranslate: Dictionary = {
 	"player": {
@@ -185,9 +202,10 @@ var actionTranslate: Dictionary = {
 var defplayer: Dictionary
 var player: Dictionary = {
 	"name": "Anya",
-	"health": 6,
+	"health": 10,
+	"maxhealth": 10,
 	"modules": {
-		"top"   : 0,
+		"top"   : 1,
 		"handle": 1,
 		"bottom": 0,
 		"extra" : 0
@@ -201,6 +219,8 @@ var playerTurn: bool = true
 var enemiesToMove: int = 0
 signal playerMoved
 signal playerAttack
+signal playerDamage
+signal roomClear
 
 
 func count_enemies():
@@ -208,6 +228,10 @@ func count_enemies():
 	for i in get_tree().current_scene.map["entities"]:
 		if i["type"] != "player":
 			count += 1
+	
+	if count <= 0:
+		emit_signal("roomClear")
+	
 	return count
 
 func enemy_moved():
@@ -221,3 +245,26 @@ func player_moved():
 	
 	playerTurn = false
 	emit_signal("playerMoved")
+
+func fade_screen(from: float, to: float, change_scene_path: String = "none", time: float = 0.5, color: Color = Color.black):
+	var fade_colorrect = ColorRect.new()
+	fade_colorrect.color = color
+	fade_colorrect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_colorrect.set_anchors_preset(Control.PRESET_WIDE)
+	
+	var canvas_layer = CanvasLayer.new()
+	canvas_layer.layer = 100
+	get_tree().current_scene.add_child(canvas_layer)
+	canvas_layer.add_child(fade_colorrect)
+	
+	var tween = Tween.new()
+	fade_colorrect.add_child(tween)
+	
+	tween.interpolate_property(fade_colorrect, "modulate:a", from, to, time, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
+	tween.start()
+	yield(get_tree().create_timer(time), "timeout")
+	
+	canvas_layer.queue_free()
+	
+	if change_scene_path != "none":
+		get_tree().change_scene(change_scene_path)

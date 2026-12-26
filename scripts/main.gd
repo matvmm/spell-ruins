@@ -26,6 +26,12 @@ func _ready():
 	create_tween()
 	create_ui()
 	create_camera()
+	
+	Global.connect("roomClear", self, "_on_room_clear")
+	
+	tween.interpolate_property(camera, "zoom", camera.zoom+Vector2.ONE*0.2, camera.zoom, 1.0, Tween.TRANS_CIRC, Tween.EASE_OUT, 0.2)
+	tween.start()
+	Global.fade_screen(2.0, 0.0)
 
 func _input(event):
 	if event is InputEventMouseButton && event.pressed:
@@ -86,6 +92,7 @@ func create_entities():
 			continue
 		
 		entity.health = Global.entityTranslate[i["type"]]["health"]
+		entity.damage = Global.entityTranslate[i["type"]]["damage"]
 		entity.speed = Global.entityTranslate[i["type"]]["speed"]
 		entity.texture = Global.entityTranslate[i["type"]]["txtr"]
 		entity.name = Global.entityTranslate[i["type"]]["name"]
@@ -127,11 +134,30 @@ func pick_random_map_index():
 	return randi() % Global.maps.size()
 
 func create_map():
-	map = Global.maps[currentMapIndex]
+	map = Global.maps[currentMapIndex].duplicate(true)
+
+func _on_room_clear():
+	var idx = map["map"].find("D")
+	if idx == -1: return
+	
+	map["map"][idx] = "oD"
+	draw_map()
+
+func check_exit():
+	var p = find_entity_by_id(0)
+	if p == null: return
+	
+	var pos = p["pos"]
+	
+	if map["map"][from_xy_to_index(pos["x"], pos["y"])] == "oD":
+		Global.playerTurn = true
+		tween.interpolate_property(camera, "zoom", camera.zoom, camera.zoom+Vector2.ONE*0.2, 0.5, Tween.TRANS_CIRC, Tween.EASE_IN)
+		tween.start()
+		Global.fade_screen(0.0, 1.0, "res://scenes/main.tscn", 0.5)
 
 # drawing
 func draw_map():
-	var m: Dictionary = Global.maps[currentMapIndex]
+	var m: Dictionary = map
 	var ts = load("res://sprites/tilesets/loc" + str(m["loc"]) + ".png")
 	
 	if m["map"] is String:
@@ -141,10 +167,13 @@ func draw_map():
 			translatedmap.append(i)
 		m["map"] = translatedmap
 	
+	if has_node("smap"): get_node("smap").queue_free()
+	
 	for x in m["sx"]:
 		for y in m["sy"]:
 			var idx = from_xy_to_index(x, y)
 			
+			var smap: Node2D = Node2D.new()
 			var s: Sprite = Sprite.new()
 			
 			s.texture = ts
@@ -160,4 +189,7 @@ func draw_map():
 			s.scale = s.region_rect.size / (Vector2.ONE*Global.TILESIZE)
 			s.position = Vector2(x*Global.TILESIZE, y*Global.TILESIZE)
 			
-			add_child(s)
+			smap.name = "smap"
+			
+			add_child(smap)
+			smap.add_child(s)
