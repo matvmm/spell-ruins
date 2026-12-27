@@ -96,9 +96,9 @@ var maps: Array = [
 			"# . , . . . , . #"+#2
 			"# . . . . . . . #"+#3
 			"# . . . . . . . #"+#4
-			"# . b b c b b . #"+#5
-			"# . . . . . . . #"+#6
-			"# . . . . . . . #"+#7
+			"# . b b . b b . #"+#5
+			"# . b b . b b . #"+#6
+			"# . . c . c . . #"+#7
 			"# . . . . . . . #"+#8
 			"# . , . . . , . #"+#9
 			"# . . . . . . . #"+#10
@@ -164,6 +164,11 @@ var itemTranslate: Dictionary = {
 		"desc": "Heals you.",
 		"txtr": Rect2(0, 0, 16, 16),
 	},
+	"module": {
+		"name": "Module",
+		"desc": "Staff module.",
+		"txtr": Rect2(16, 0, 16, 16),
+	},
 }
 
 var actionTranslate: Dictionary = {
@@ -171,22 +176,29 @@ var actionTranslate: Dictionary = {
 }
 
 # player stats
-var defplayer: Dictionary
 var player: Dictionary = {
 	"name": "Anya",
-	"health": 10,
-	"maxhealth": 10,
+	"health": 20,
+	"maxhealth": 20,
 	"modules": {
-		"top"   : 1,
-		"handle": 2,
+		"top"   : 0,
+		"handle": 0,
 		"bottom": 0,
 		"extra" : 0
 	},
 	"spellDistance": 1,
 	"spellDamage": 1,
 }
+var defPlayer: Dictionary = player.duplicate(true)
+
+# settings
+var settings: Dictionary = {
+	"show_staff_button": true,
+	"show_info_button": true,
+}
 
 # global stats
+var level: int = 1
 var playerTurn: bool = true
 var enemiesToMove: int = 0
 signal playerMoved

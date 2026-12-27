@@ -7,6 +7,7 @@ var currentMapIndex: int = -1
 var player_script = preload("res://scripts/entities/player/player.gd")
 var enemy_script = preload("res://scripts/entities/enemies/enemy.gd")
 var item_script = preload("res://scripts/items/item.gd")
+var camera_script = preload("res://scripts/camera.gd")
 
 var canvaslayer_scene = preload("res://scenes/CanvasLayer.tscn")
 
@@ -104,6 +105,27 @@ func create_item(item: Dictionary):
 	
 	add_child(Nitem)
 
+func spawn_module(slot: String, index: int, pos: Dictionary):
+	var new_id = 0
+	for i in map["items"]:
+		new_id = int(max(new_id, i["id"] + 1))
+	
+	var item = {"id": new_id, "type": "module", "slot": slot, "index": index, "pos": pos.duplicate()}
+	map["items"].append(item)
+	create_item(item)
+
+func drop_module(pos: Dictionary):
+	var options = []
+	for slot in ["top", "handle", "bottom", "extra"]:
+		for i in Global.modules[slot].size():
+			if Global.player["modules"][slot] != i:
+				options.append([slot, i])
+	
+	if options.empty(): return
+	
+	var pick = options[randi() % options.size()]
+	spawn_module(pick[0], pick[1], pos)
+
 func pick_item(pos: Dictionary):
 	for i in map["items"]:
 		if i["pos"]["x"] == pos["x"] && i["pos"]["y"] == pos["y"]:
@@ -122,6 +144,23 @@ func create_ui():
 	add_child(cl)
 	canvaslayer = cl
 
+func inspect(pos: Dictionary):
+	for i in map["items"]:
+		if i["pos"]["x"] != pos["x"] || i["pos"]["y"] != pos["y"]: continue
+		
+		if i["type"] == "module":
+			var module = Global.modules[i["slot"]][i["index"]]
+			var atlas = canvaslayer.staff_top.texture_normal.atlas
+			canvaslayer.draw_info(module["name"], module["desc"], module["txtr"], atlas)
+		else:
+			var data = Global.itemTranslate[i["type"]]
+			canvaslayer.draw_info(data["name"], data["desc"], data["txtr"], i["node"].texture)
+		
+		canvaslayer.inspecting = false
+		canvaslayer.info_button.modulate = Color.white
+		get_tree().set_input_as_handled()
+		return
+
 
 
 # camera
@@ -130,7 +169,10 @@ func create_camera():
 	var m: Dictionary = Global.maps[currentMapIndex]
 	var c: Camera2D = Camera2D.new()
 	
+	c.set_script(camera_script)
 	c.position = Vector2(m["sx"]/2*Global.TILESIZE, m["sy"]/2*Global.TILESIZE)
+	var biggestsize: float = m["sx"] if m["sx"] > m["sy"] else m["sy"]
+	c.zoom = Vector2(biggestsize * Global.TILESIZE * 0.005, biggestsize * Global.TILESIZE * 0.005)
 	c.current = true
 	c.name = "camera"
 	
@@ -158,11 +200,13 @@ func _on_room_clear():
 func interact_with_object_by_pos(pos: Dictionary):
 	if map["map"][from_xy_to_index(pos["x"], pos["y"])] == "oD":
 		Global.playerTurn = true
+		Global.level += 1
 		tween.interpolate_property(camera, "position:y", camera.position.y, camera.position.y-16.0, 0.5, Tween.TRANS_CIRC, Tween.EASE_IN)
 		tween.start()
 		Global.fade_screen(0.0, 1.0, "res://scenes/main.tscn", 0.5)
 	if map["map"][from_xy_to_index(pos["x"], pos["y"])] == "c":
 		map["map"][from_xy_to_index(pos["x"], pos["y"])] = "."
+		drop_module(pos)
 		draw_map()
 		return true
 
@@ -192,6 +236,7 @@ func draw_map():
 			
 			s.texture = ts
 			s.region_enabled = true
+			s.z_index = -1
 			s.region_rect = Rect2(
 				(Global.mapTranslate.get(m["map"][idx], 0) % Global.TILESETCOLS_LOC1) * Global.TILESIZE,
 				int(Global.mapTranslate.get(m["map"][idx], 0) / Global.TILESETCOLS_LOC1) * Global.TILESIZE,
@@ -199,7 +244,7 @@ func draw_map():
 			)
 			
 			s.centered = false
-			s.modulate = Color(0.6, 0.6, 0.6, 1.0)
+			s.modulate = Color(0.7, 0.7, 0.7, 1.0)
 			s.scale = s.region_rect.size / (Vector2.ONE*Global.TILESIZE)
 			s.position = Vector2(x*Global.TILESIZE, y*Global.TILESIZE)
 			

@@ -3,6 +3,7 @@ extends Node
 class_name Player
 
 var texture: Texture = preload("res://sprites/entities/player/player1.png")
+var isDead: bool = false
 var isCasting: bool = false
 var isCastingAnimation: bool = false
 var possibleCastingTiles: Array = []
@@ -30,6 +31,8 @@ func _ready():
 	Global.connect("playerDamage", self, "_on_player_damage")
 
 func _input(event):
+	if isDead: return
+	if main.canvaslayer.info_window.visible: return
 	if !Global.playerTurn || isCastingAnimation: return
 	
 #	if Input.is_action_just_pressed("UP"):    move( 0, -1)
@@ -48,6 +51,10 @@ func _input(event):
 		draw_selected_tile(gridClick)
 		
 		if event is InputEventMouseButton && event.pressed:
+			if main.canvaslayer.inspecting:
+				main.inspect(gridClick)
+				return
+			
 			if isCasting:
 				for i in possibleCastingTiles:
 					if gridClick["x"] == i["x"] && gridClick["y"] == i["y"]:
@@ -111,6 +118,7 @@ func apply_staff_effects():
 	return stats
 
 func spell_cast_select():
+	if isDead: return
 	if !Global.playerTurn: return
 	
 	isCasting = not isCasting
@@ -221,6 +229,19 @@ func apply_recoil(action: Dictionary):
 	
 	draw_self()
 
+func die():
+	isDead = true
+	isCasting = false
+	remove_spell_cast_tiles()
+	draw_die()
+	
+	Global.fade_screen(0.0, 1.0, "res://scenes/main.tscn", 2.0)
+	yield(get_tree().create_timer(1.9), "timeout")
+	
+	Global.level = 1
+	Global.player = Global.defPlayer.duplicate(true)
+	Global.playerTurn = true
+
 
 
 # drawing
@@ -238,9 +259,27 @@ func draw_selected_tile(pos: Dictionary):
 	selects.position = Vector2(pos["x"]*Global.TILESIZE, pos["y"]*Global.TILESIZE)
 
 func _on_player_damage():
+	if isDead: return
+	if Global.player["health"] <= 0: die()
+	
+	var strength = lerp(2.5, 0.75, clamp(float(Global.player["health"]) / Global.player["maxhealth"], 0.0, 1.0))
+	if main.camera: main.camera.shake(strength, strength*0.1)
+	
 	tween.interpolate_property(s, "modulate:a", 0.2, 1.0, 0.2)
 	tween.interpolate_property(s, "rotation", 0.5, 0.0, 0.2, Tween.TRANS_CIRC, Tween.EASE_OUT)
 	tween.start()
+
+func draw_die():
+	var pos: Dictionary = main.map["entities"][0]["pos"]
+	
+	s.hide()
+	var sgrave: Sprite = Sprite.new()
+	sgrave.texture = load("res://sprites/entities/grave1.png")
+	sgrave.centered = false
+	sgrave.position = Vector2(pos["x"]*Global.TILESIZE, pos["y"]*Global.TILESIZE)
+	main.add_child(sgrave)
+	
+	if main.camera: main.camera.shake(1.0, 1.5)
 
 func draw_cast_spell(pos: Dictionary):
 	var cs: Sprite = Sprite.new()
@@ -298,7 +337,7 @@ func remove_spell_cast_tiles():
 	
 	yield(get_tree().create_timer(0.1), "timeout")
 	
-	main.get_node("scts").queue_free()
+	if main.has_node("scts"): main.get_node("scts").queue_free()
 
 func draw_self():
 	var entity = main.find_entity_by_id(id)

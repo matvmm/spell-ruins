@@ -93,6 +93,8 @@ func die():
 			main.map["entities"].remove(i)
 			break
 	
+	yield(get_tree().create_timer(draw_die()), "timeout")
+	
 	Global.disconnect("playerMoved", self, "make_move")
 	queue_free()
 
@@ -107,6 +109,19 @@ func drop_item(itemTYPE: String):
 
 
 # drawing
+func draw_die():
+	var time: float = 0.2
+	randomize()
+	var randomPOS: Vector2 = Vector2(rand_range(-64.0, 32.0), rand_range(-64.0, 32.0))
+	var randomROT: float = rand_range(-0.5, 0.5)
+	tween.interpolate_property(s, "scale", s.scale, s.scale+Vector2.ONE*1.5, time, Tween.TRANS_CIRC, Tween.EASE_IN)
+	tween.interpolate_property(s, "modulate:a", s.modulate.a, 0.0, time)
+	tween.interpolate_property(s, "position", s.position, s.position+randomPOS, time, Tween.TRANS_CIRC, Tween.EASE_IN)
+	tween.interpolate_property(s, "rotation", s.rotation, randomROT, time, Tween.TRANS_CIRC, Tween.EASE_IN)
+	tween.start()
+	
+	return time
+
 func draw_self():
 	var entity = main.find_entity_by_id(id)
 	if entity == null: return
