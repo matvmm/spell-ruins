@@ -23,6 +23,7 @@ func _ready():
 	
 	create_self_sprite()
 	draw_self()
+	draw_danger_tiles()
 	
 	Global.connect("playerMoved", self, "make_move")
 
@@ -37,45 +38,49 @@ func create_movement():
 	mv = nmv
 
 func make_move():
-	if Global.playerTurn: return
+	if Global.playerTurn || !main.find_entity_by_id(0) || !main.find_entity_by_id(id): return
 	
-	var player_entity = main.find_entity_by_id(0)
-	var my_entity = main.find_entity_by_id(id)
+	var dx = main.find_entity_by_id(0)["pos"]["x"] - main.find_entity_by_id(id)["pos"]["x"]
+	var dy = main.find_entity_by_id(0)["pos"]["y"] - main.find_entity_by_id(id)["pos"]["y"]
 	
-	if !player_entity || !my_entity: return
+	if can_attack(dx, dy):
+		attack(dx, dy)
+	else:
+		step_to_attack(dx, dy)
+		draw_danger_tiles()
 	
-	var px = player_entity["pos"]["x"]
-	var py = player_entity["pos"]["y"]
-	var ex = my_entity["pos"]["x"]
-	var ey = my_entity["pos"]["y"]
-	
-	var nex = 0
-	var ney = 0
-	
-	if abs(px - ex) <= 1 && abs(py - ey) <= 1:
-		attack(Vector2(px - ex, py - ey))
-		Global.enemy_moved()
-		return
-	
-	if ex < px: nex = 1
-	if ex > px: nex = -1
-	if ey < py: ney = 1
-	if ey > py: ney = -1
-	
-	mv.move_self(nex, ney)
 	Global.enemy_moved()
+
+func step_to_attack(dx, dy):
+	var bx = dx
+	var by = dy
+	for i in Global.entityTranslate[type]["attacks"]:
+		if max(abs(dx - i.x), abs(dy - i.y)) < max(abs(bx), abs(by)):
+			bx = dx - i.x
+			by = dy - i.y
+	mv.move_self(int(sign(bx)), int(sign(by)))
 	draw_self()
 
-func attack(dir: Vector2):
-	tween.interpolate_property(s, "position", s.position, s.position + dir * Global.TILESIZE * 0.5, 0.1, Tween.TRANS_LINEAR)
-	tween.interpolate_property(s, "position", s.position + dir * Global.TILESIZE * 0.5, s.position, 0.15, Tween.TRANS_CIRC, Tween.EASE_OUT, 0.1)
+func attack(dx, dy):
+	for axis in [["position:x", s.position.x, sign(dx)], ["position:y", s.position.y, sign(dy)]]:
+		var to = axis[1] + axis[2] * Global.TILESIZE * 0.5
+		tween.interpolate_property(s, axis[0], axis[1], to, 0.1, Tween.TRANS_LINEAR)
+		tween.interpolate_property(s, axis[0], to, axis[1], 0.15, Tween.TRANS_CIRC, Tween.EASE_OUT, 0.1)
 	tween.start()
 	
-	Global.emit_signal("playerDamage")
 	Global.player["health"] -= damage
+	Global.emit_signal("playerDamage")
+
+func can_attack(dx, dy):
+	for i in Global.entityTranslate[type]["attacks"]:
+		if i["x"] == dx && i["y"] == dy:
+			return true
+	return false
 
 func change_health(change: int):
 	health += change
+	
+	if main.camera: main.camera.shake(abs(change)*0.5, 0.15)
 	
 	tween.interpolate_property(s, "modulate:a", 0.2, 1.0, 0.2)
 	tween.interpolate_property(s, "rotation", 0.5, 0.0, 0.2, Tween.TRANS_CIRC, Tween.EASE_OUT)
@@ -85,7 +90,7 @@ func change_health(change: int):
 
 func die():
 	randomize()
-	var random: int = randi()%1
+	var random: int = randi()%6
 	if random == 0: drop_item("heal")
 	
 	for i in main.map["entities"].size():
@@ -109,6 +114,47 @@ func drop_item(itemTYPE: String):
 
 
 # drawing
+func draw_danger_tiles():
+	remove_danger_tiles()
+	
+	var dangerTileTexture: Texture = load("res://sprites/other/dangertile1.png")
+	
+	var dts: Node2D = Node2D.new()
+	dts.name = "dts"
+	add_child(dts)
+	
+	for i in Global.entityTranslate[type]["attacks"]:
+		var pos: Dictionary = main.find_entity_by_id(id)["pos"]
+		var dtpos: Dictionary = {"x": pos["x"] + i["x"], "y": pos["y"] + i["y"]}
+		
+		if dtpos["x"] < 0 || dtpos["y"] < 0 || dtpos["x"] >= main.map["sx"] || dtpos["y"] >= main.map["sy"]: continue
+		if Global.mapCollision[main.map["map"][main.from_xy_to_index(dtpos["x"], dtpos["y"])]]: continue
+		
+		var dt: Sprite = Sprite.new()
+		
+		dt.texture = dangerTileTexture
+		dt.centered = false
+		dt.position = Vector2(dtpos["x"]*Global.TILESIZE, dtpos["y"]*Global.TILESIZE)
+		dt.modulate.a = 0.0
+		
+		dts.add_child(dt)
+		
+		tween.interpolate_property(dt, "modulate:a", 0.0, 0.5, 0.2)
+		tween.start()
+
+func remove_danger_tiles():
+	if !has_node("dts"): return
+	
+	var n = get_node("dts")
+	n.name = "dts_old"
+	
+	tween.interpolate_property(n, "modulate:a", n.modulate.a, 0.0, 0.1)
+	tween.interpolate_callback(n, 0.2, "queue_free")
+	tween.start()
+	
+	remove_child(n)
+	n.queue_free()
+
 func draw_die():
 	var time: float = 0.2
 	randomize()
@@ -119,6 +165,8 @@ func draw_die():
 	tween.interpolate_property(s, "position", s.position, s.position+randomPOS, time, Tween.TRANS_CIRC, Tween.EASE_IN)
 	tween.interpolate_property(s, "rotation", s.rotation, randomROT, time, Tween.TRANS_CIRC, Tween.EASE_IN)
 	tween.start()
+	
+	remove_danger_tiles()
 	
 	return time
 

@@ -166,7 +166,7 @@ func inspect(pos: Dictionary):
 # camera
 # logic
 func create_camera():
-	var m: Dictionary = Global.maps[currentMapIndex]
+	var m: Dictionary = map
 	var c: Camera2D = Camera2D.new()
 	
 	c.set_script(camera_script)
@@ -188,7 +188,8 @@ func pick_random_map_index():
 	return randi() % Global.maps.size()
 
 func create_map():
-	map = Global.maps[currentMapIndex].duplicate(true)
+#	map = Global.maps[currentMapIndex].duplicate(true)
+	map = Global.generate_map()
 
 func _on_room_clear():
 	var idx = map["map"].find("D")
@@ -196,6 +197,22 @@ func _on_room_clear():
 	
 	map["map"][idx] = "oD"
 	draw_map()
+	
+	if camera: camera.shake(0.75, 1.5)
+	for i in 3:
+		var cr: Sprite = Sprite.new()
+		cr.texture = load("res://sprites/other/circle1.png")
+		cr.position.x = from_index_to_xy(idx)["x"]*Global.TILESIZE+int(Global.TILESIZE/2)
+		cr.position.y = from_index_to_xy(idx)["y"]*Global.TILESIZE+int(Global.TILESIZE/2)
+		cr.modulate.a = 0.0
+		add_child(cr)
+		
+		tween.interpolate_property(cr, "scale", Vector2.ZERO, Vector2.ONE*8, 1.5)
+		tween.interpolate_property(cr, "modulate:a", 0.0, 1.0, 0.75)
+		tween.interpolate_property(cr, "modulate:a", 1.0, 0.0, 0.75, 0.75)
+		tween.start()
+		
+		yield(get_tree().create_timer(0.25), "timeout")
 
 func interact_with_object_by_pos(pos: Dictionary):
 	if map["map"][from_xy_to_index(pos["x"], pos["y"])] == "oD":
@@ -209,6 +226,26 @@ func interact_with_object_by_pos(pos: Dictionary):
 		drop_module(pos)
 		draw_map()
 		return true
+	if map["map"][from_xy_to_index(pos["x"], pos["y"])] == "^":
+		map["map"][from_xy_to_index(pos["x"], pos["y"])] = "."
+		Global.player["health"]-=1
+		Global.emit_signal("playerDamage")
+		draw_map()
+
+func destroy_object_on_map(pos: Dictionary):
+	var mapindex: int = 0
+	for i in map["map"]:
+		if i == "b":
+			if from_xy_to_index(pos["x"], pos["y"]) == mapindex:
+				map["map"][mapindex] = "."
+				draw_map()
+				if camera: camera.shake(1.0, 0.15)
+		if i == "D":
+			if from_xy_to_index(pos["x"], pos["y"]) == mapindex:
+				map["map"][mapindex] = "oD"
+				if camera: camera.shake(1.0, 0.15)
+				draw_map()
+		mapindex+=1
 
 # drawing
 func draw_map():
@@ -222,7 +259,10 @@ func draw_map():
 			translatedmap.append(i)
 		m["map"] = translatedmap
 	
-	if has_node("smap"): get_node("smap").queue_free()
+	if has_node("smap"):
+		var oldsmalp: Node2D = get_node("smap")
+		remove_child(oldsmalp)
+		oldsmalp.queue_free()
 	
 	var smap: Node2D = Node2D.new()
 	smap.name = "smap"
@@ -249,3 +289,42 @@ func draw_map():
 			s.position = Vector2(x*Global.TILESIZE, y*Global.TILESIZE)
 			
 			smap.add_child(s)
+			draw_decorate(idx)
+
+func draw_decorate(index: int):
+	var symbol: String = map["map"][index]
+	if !Global.mapDecorate.has(symbol): return
+	
+	if has_node("dmap"):
+		var olddmalp: Node2D = get_node("dmap")
+		remove_child(olddmalp)
+		olddmalp.queue_free()
+	var dmap: Node2D = Node2D.new()
+	dmap.name = "dmap"
+	dmap.z_index = 4
+	add_child(dmap)
+	
+	match Global.mapDecorate[symbol]:
+		"light":
+			var l: Sprite = Sprite.new()
+			var t: Tween = Tween.new()
+			var tt: Tween = Tween.new()
+			
+			l.texture = load("res://sprites/other/light1.png")
+			l.position = Vector2(from_index_to_xy(index)["x"]*Global.TILESIZE+Global.TILESIZE/2, from_index_to_xy(index)["y"]*Global.TILESIZE+Global.TILESIZE/2)
+			l.modulate.a = 0.25
+			l.scale = Vector2.ONE*4
+			
+			dmap.add_child(l)
+			l.add_child(t)
+			l.add_child(tt)
+			
+			t.interpolate_property(l, "scale", Vector2.ONE*4, Vector2.ONE*3.5, 2.0, Tween.TRANS_CIRC, Tween.EASE_IN_OUT)
+			t.interpolate_property(l, "scale", Vector2.ONE*3.5, Vector2.ONE*4, 2.0, Tween.TRANS_CIRC, Tween.EASE_IN_OUT, 2.0)
+			t.repeat = true
+			t.start()
+			
+			tt.interpolate_property(l, "modulate:a", 0.05, 0.15, 0.5)
+			tt.interpolate_property(l, "modulate:a", 0.15, 0.05, 0.5, Tween.TRANS_LINEAR, Tween.EASE_IN, 0.5)
+			tt.repeat = true
+			tt.start()

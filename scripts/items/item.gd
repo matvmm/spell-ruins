@@ -31,10 +31,7 @@ func use():
 			Global.player["health"] += 1
 			Global.emit_signal("playerChangeHealth")
 		"module":
-			var old = Global.player["modules"][data["slot"]]
-			Global.player["modules"][data["slot"]] = data["index"]
-			data["index"] = old
-			main.canvaslayer.draw_staff()
+			main.canvaslayer.show_change_module_menu(data)
 			return
 	
 	main.map["items"].erase(data)
@@ -56,7 +53,6 @@ func draw_self():
 	s.region_enabled = true
 	s.region_rect = Global.itemTranslate[type]["txtr"]
 	s.centered = false
-	s.z_index = 1
 	s.position = Vector2(data["pos"]["x"], data["pos"]["y"]) * Global.TILESIZE
 	
 	if type == "module":
