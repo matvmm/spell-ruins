@@ -18,5 +18,7 @@ func _process(delta):
 			rand_range(-current_intensity, current_intensity),
 			rand_range(-current_intensity, current_intensity)
 		)
+		rotation = rand_range(-current_intensity, current_intensity)*0.01
 	else:
 		offset = lerp(offset, Vector2.ZERO, 0.2 * delta)
+		rotation = lerp(rotation, 0.0, 0.2 * delta)

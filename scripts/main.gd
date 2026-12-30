@@ -10,6 +10,7 @@ var item_script = preload("res://scripts/items/item.gd")
 var camera_script = preload("res://scripts/camera.gd")
 
 var canvaslayer_scene = preload("res://scenes/CanvasLayer.tscn")
+var particles_scene = preload("res://scenes/particles.tscn")
 
 
 onready var camera: Camera2D = get_node("camera")
@@ -89,7 +90,7 @@ func create_entity(entity: Dictionary):
 		add_child(Nentity)
 		return
 	
-	Nentity.health = Global.entityTranslate[entity["type"]]["health"]
+	Nentity.health = entity["health"] if entity.has("health") else Global.entityTranslate[entity["type"]]["health"]
 	Nentity.damage = Global.entityTranslate[entity["type"]]["damage"]
 	Nentity.speed = Global.entityTranslate[entity["type"]]["speed"]
 	Nentity.texture = Global.entityTranslate[entity["type"]]["txtr"]
@@ -170,6 +171,7 @@ func create_camera():
 	var c: Camera2D = Camera2D.new()
 	
 	c.set_script(camera_script)
+	c.rotating = true
 	c.position = Vector2(m["sx"]/2*Global.TILESIZE, m["sy"]/2*Global.TILESIZE)
 	var biggestsize: float = m["sx"] if m["sx"] > m["sy"] else m["sy"]
 	c.zoom = Vector2(biggestsize * Global.TILESIZE * 0.005, biggestsize * Global.TILESIZE * 0.005)
@@ -199,20 +201,26 @@ func _on_room_clear():
 	draw_map()
 	
 	if camera: camera.shake(0.75, 1.5)
-	for i in 3:
-		var cr: Sprite = Sprite.new()
-		cr.texture = load("res://sprites/other/circle1.png")
-		cr.position.x = from_index_to_xy(idx)["x"]*Global.TILESIZE+int(Global.TILESIZE/2)
-		cr.position.y = from_index_to_xy(idx)["y"]*Global.TILESIZE+int(Global.TILESIZE/2)
-		cr.modulate.a = 0.0
-		add_child(cr)
+	for o in ["c", "oD"]:
+		var pos_idx: int = map["map"].find(o)
+		if pos_idx == -1: continue
+		var p = from_index_to_xy(pos_idx)
 		
-		tween.interpolate_property(cr, "scale", Vector2.ZERO, Vector2.ONE*8, 1.5)
-		tween.interpolate_property(cr, "modulate:a", 0.0, 1.0, 0.75)
-		tween.interpolate_property(cr, "modulate:a", 1.0, 0.0, 0.75, 0.75)
-		tween.start()
-		
-		yield(get_tree().create_timer(0.25), "timeout")
+		for i in 3:
+			var cr: Sprite = Sprite.new()
+			cr.texture = load("res://sprites/other/circle1.png")
+			cr.position = Vector2(p["x"], p["y"])*Global.TILESIZE + Vector2.ONE*int(Global.TILESIZE/2)
+			cr.modulate.a = 0.0
+			cr.scale = Vector2.ZERO
+			add_child(cr)
+			
+			tween.interpolate_property(cr, "scale", Vector2.ZERO, Vector2.ONE*8, 1.5)
+			tween.interpolate_property(cr, "modulate:a", 0.0, 1.0, 0.75)
+			tween.interpolate_property(cr, "modulate:a", 1.0, 0.0, 0.75, 0.75)
+			tween.start()
+			get_tree().create_timer(1.6).connect("timeout", cr, "queue_free")
+			
+			yield(get_tree().create_timer(0.25), "timeout")
 
 func interact_with_object_by_pos(pos: Dictionary):
 	if map["map"][from_xy_to_index(pos["x"], pos["y"])] == "oD":
@@ -250,7 +258,7 @@ func destroy_object_on_map(pos: Dictionary):
 # drawing
 func draw_map():
 	var m: Dictionary = map
-	var ts = load("res://sprites/tilesets/loc" + str(m["loc"]) + ".png")
+	var ts = load("res://sprites/tilesets/loc1.png")
 	
 	if m["map"] is String:
 		var translatedmap: Array
@@ -259,6 +267,7 @@ func draw_map():
 			translatedmap.append(i)
 		m["map"] = translatedmap
 	
+	remove_decorate()
 	if has_node("smap"):
 		var oldsmalp: Node2D = get_node("smap")
 		remove_child(oldsmalp)
@@ -267,6 +276,24 @@ func draw_map():
 	var smap: Node2D = Node2D.new()
 	smap.name = "smap"
 	add_child(smap)
+	
+	var p: Node2D = particles_scene.instance()
+	
+	p.z_index = 5
+	for i in p.get_children():
+		if i.name == "loc"+str(Global.loc):
+			i.emission_rect_extents = Vector2(
+				m["sx"]*Global.TILESIZE/2,
+				m["sy"]*Global.TILESIZE/2
+			)
+			i.position += Vector2(
+				m["sx"]*Global.TILESIZE/2,
+				m["sy"]*Global.TILESIZE/2
+			)
+			i.show()
+			continue
+		i.queue_free()
+	add_child(p)
 	
 	for x in m["sx"]:
 		for y in m["sy"]:
@@ -279,7 +306,8 @@ func draw_map():
 			s.z_index = -1
 			s.region_rect = Rect2(
 				(Global.mapTranslate.get(m["map"][idx], 0) % Global.TILESETCOLS_LOC1) * Global.TILESIZE,
-				int(Global.mapTranslate.get(m["map"][idx], 0) / Global.TILESETCOLS_LOC1) * Global.TILESIZE,
+				(Global.loc-1)*Global.TILESIZE,
+#				int(Global.mapTranslate.get(m["map"][idx], 0) / Global.TILESETCOLS_LOC1) * Global.TILESIZE,
 				Global.TILESIZE, Global.TILESIZE
 			)
 			
@@ -293,18 +321,14 @@ func draw_map():
 
 func draw_decorate(index: int):
 	var symbol: String = map["map"][index]
-	if !Global.mapDecorate.has(symbol): return
+	if !Global.mapDecorate[Global.loc-1].has(symbol): return
 	
-	if has_node("dmap"):
-		var olddmalp: Node2D = get_node("dmap")
-		remove_child(olddmalp)
-		olddmalp.queue_free()
 	var dmap: Node2D = Node2D.new()
 	dmap.name = "dmap"
 	dmap.z_index = 4
 	add_child(dmap)
 	
-	match Global.mapDecorate[symbol]:
+	match Global.mapDecorate[Global.loc-1][symbol]:
 		"light":
 			var l: Sprite = Sprite.new()
 			var t: Tween = Tween.new()
@@ -328,3 +352,9 @@ func draw_decorate(index: int):
 			tt.interpolate_property(l, "modulate:a", 0.15, 0.05, 0.5, Tween.TRANS_LINEAR, Tween.EASE_IN, 0.5)
 			tt.repeat = true
 			tt.start()
+
+func remove_decorate():
+	if has_node("dmap"):
+		var olddmalp: Node2D = get_node("dmap")
+		remove_child(olddmalp)
+		olddmalp.queue_free()

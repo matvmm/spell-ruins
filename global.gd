@@ -12,7 +12,7 @@ var modules: Dictionary = {
 			"effects": {"effectDistance": 2}, "actions": []},
 		{"name": "Cool top", "desc": "+3 distance, +1 reload.", "txtr": Rect2(16, 0, 16, 16),
 			"effects": {"effectDistance": 3, "effectReloadingTime": 1}, "actions": []},
-		{"name": "Heavy top", "desc": "+1 damage, short range.", "txtr": Rect2(0, 0, 16, 16),
+		{"name": "Heavy top", "desc": "+1 damage, short range.", "txtr": Rect2(32, 0, 16, 16),
 			"effects": {"effectDamage": 1}, "actions": []},
 	],
 	"handle": [
@@ -22,22 +22,30 @@ var modules: Dictionary = {
 			"effects": {}, "actions": [{"type": "recoil", "distance": 1}]},
 		{"name": "MEGA Recoil handle", "desc": "Pushes you 2 tiles, +1 damage.", "txtr": Rect2(32, 16, 16, 16),
 			"effects": {"effectDamage": 1}, "actions": [{"type": "recoil", "distance": 2}]},
+		{"name": "Rush", "desc": "Swap places with the target.", "txtr": Rect2(48, 16, 16, 16),
+			"effects": {}, "actions": [{"type": "swap"}]},
 	],
 	"bottom": [
 		{"name": "Default bottom", "desc": "Just a bottom.", "txtr": Rect2(0, 32, 16, 16),
 			"effects": {}, "actions": []},
-		{"name": "Long bottom", "desc": "+1 distance, +1 reload.", "txtr": Rect2(0, 32, 16, 16),
+		{"name": "Long bottom", "desc": "+1 distance, +1 reload.", "txtr": Rect2(16, 32, 16, 16),
 			"effects": {"effectDistance": 1, "effectReloadingTime": 1}, "actions": []},
-		{"name": "Light bottom", "desc": "-1 reload, -1 distance.", "txtr": Rect2(0, 32, 16, 16),
+		{"name": "Light bottom", "desc": "-1 reload, -1 distance.", "txtr": Rect2(32, 32, 16, 16),
 			"effects": {"effectDistance": -1, "effectReloadingTime": -1}, "actions": []},
 	],
 	"extra": [
 		{"name": "Nothing", "desc": "Nothing.", "txtr": Rect2(0, 48, 16, 16),
 			"effects": {}, "actions": []},
-		{"name": "Power crystal", "desc": "+1 damage, +2 reload.", "txtr": Rect2(0, 48, 16, 16),
+		{"name": "Power crystal", "desc": "+1 damage, +2 reload.", "txtr": Rect2(16, 48, 16, 16),
 			"effects": {"effectDamage": 1, "effectReloadingTime": 2}, "actions": []},
-		{"name": "Kickback charm", "desc": "Push 1 tile, -1 reload.", "txtr": Rect2(0, 48, 16, 16),
+		{"name": "Kickback charm", "desc": "Push 1 tile, -1 reload.", "txtr": Rect2(32, 48, 16, 16),
 			"effects": {"effectReloadingTime": -1}, "actions": [{"type": "recoil", "distance": 1}]},
+		{"name": "Push crystal", "desc": "Knocks the target back.", "txtr": Rect2(48, 48, 16, 16),
+			"effects": {}, "actions": [{"type": "push"}]},
+		{"name": "MEGA Push crystal", "desc": "Knocks the target back on 2 tiles! but -1 damage.", "txtr": Rect2(64-48, 48, 16, 16),
+			"effects": {}, "actions": [{"type": "push", "distance": 2}]},
+		{"name": "Blast", "desc": "Hits nearby tiles. You too.", "txtr": Rect2(80, 48, 16, 16),
+			"effects": {}, "actions": [{"type": "blast"}]},
 	],
 }
 
@@ -103,9 +111,14 @@ var mapCollision: Dictionary = {
 	"^": false,
 	"i": true,
 }
-var mapDecorate: Dictionary = {
-	"i": "light",
-}
+var mapDecorate: Array = [
+	{
+		"i": "light",
+	},
+	{
+		",": "light",
+	},
+]
 var entityTranslate: Dictionary = {
 	"player": {
 		"name": "Player",
@@ -145,9 +158,18 @@ var entityTranslate: Dictionary = {
 			{"x": 0, "y": 3}, {"x": 0, "y": -3},
 			{"x": 4, "y": 0}, {"x": -4, "y": 0},
 			{"x": 0, "y": 4}, {"x": 0, "y": -4},
-			{"x": 5, "y": 0}, {"x": -5, "y": 0},
-			{"x": 0, "y": 5}, {"x": 0, "y": -5},
+#			{"x": 5, "y": 0}, {"x": -5, "y": 0},
+#			{"x": 0, "y": 5}, {"x": 0, "y": -5},
 		],
+		"health": 1,
+		"damage": 1,
+		"speed": 1,
+	},
+	"mage": {
+		"name": "Mage",
+		"desc": "Just a mage.",
+		"txtr": preload("res://sprites/entities/enemies/bowman1.png"),
+		"attacks": [],
 		"health": 1,
 		"damage": 1,
 		"speed": 1,
@@ -168,6 +190,9 @@ var itemTranslate: Dictionary = {
 
 var actionTranslate: Dictionary = {
 	"recoil": "apply_recoil",
+	"swap": "apply_swap",
+	"push": "apply_push",
+	"blast": "apply_blast",
 }
 
 # player stats
@@ -190,11 +215,12 @@ var defPlayer: Dictionary = player.duplicate(true)
 # settings
 var settings: Dictionary = {
 	"show_staff_button": true,
-	"show_info_button": true,
+	"show_info_button": false,
 }
 
 # global stats
 var level: int = 1
+var loc: int = 1
 var playerTurn: bool = true
 var enemiesToMove: int = 0
 signal playerMoved
@@ -206,11 +232,16 @@ signal playerChangeHealth
 signal roomClear
 
 
+func check_location():
+	loc = 1+int(level/10)
+
 func generate_map(sx: int = -1, sy: int = -1):
+	check_location()
+	
 	randomize()
 	if sx < 0: sx = 6 + randi() % 5
 	if sy < 0: sy = 8 + randi() % 4
-
+	
 	var beginX: int = 1 + randi() % (sx - 2)
 	var endX: int = 1 + randi() % (sx - 2)
 	
@@ -237,7 +268,7 @@ func generate_map(sx: int = -1, sy: int = -1):
 					map += "."
 	
 	var fmap = {
-		"sx": sx, "sy": sy, "loc": 1, "map": map,
+		"sx": sx, "sy": sy, "loc": loc, "map": map,
 		"entities": [
 			{"id": 0, "type": "player", "pos": {"x": beginX, "y": sy-2}},
 		],
@@ -256,27 +287,52 @@ func generate_map(sx: int = -1, sy: int = -1):
 var shapes: Array = [
 	[[0, 0], [0, 1], [1, 1]],
 	[[0, 0], [0, 1], [0, 2]],
-	[[0, 0], [1, 0]],
+	[[0, 0], [0, -1], [0, -2]],
+	[[-1, 0], [1, 0], [0, 1], [0, -1]],
+	[[-1, 0], [1, 0]],
+	[[0, 0]],
 ]
 func place_boxes(map: Dictionary):
-	for i in 1 + randi() % 5:
+	var countBoxes: int = 0
+	match int(level/5):
+		0: countBoxes = 2+randi()%5
+		1: countBoxes = 1+randi()%2
+		2: countBoxes = 2+randi()%6
+		3: countBoxes = 2+randi()%6
+		4: countBoxes = 2+randi()%6
+		5: countBoxes = 2+randi()%6
+	
+	for i in countBoxes:
 		var x = 1 + randi() % int(map["sx"]/2)
 		var y = 2 + randi() % int(map["sy"]/2)
 		var shape = shapes[0]
 		for p in shape:
 			set_box(map, x + p[0], y + p[1])
-			set_box(map, map["sx"] - 1 - x - p[0], y + p[1])
+#			set_box(map, map["sx"] - 1 - x - p[0], y + p[1])
 	return map
 
 func place_spikes(map: Dictionary):
-	var index: int = 0
-	for i in map["map"]:
-		if !mapCollision[i]:
-			randomize()
-			var roll: int = randi() % 100
-			if roll < 10:
-				map["map"][index] = "^"
-		index+=1
+	var countSpikes: int = 0
+	match int(level/5):
+		0: countSpikes = 2+randi()%3
+		1: countSpikes = 6+randi()%8
+		2: countSpikes = 3+randi()%5
+		3: countSpikes = 4+randi()%2
+		4: countSpikes = 1+randi()%4
+		5: countSpikes = 2+randi()%2
+	
+	var totalSpikes: int = 0
+	while countSpikes > totalSpikes:
+		var index: int = 0
+		for i in map["map"]:
+			if countSpikes <= totalSpikes: return map
+			if !mapCollision[i]:
+				randomize()
+				var roll: int = randi() % 100
+				if roll < 6:
+					map["map"][index] = "^"
+					totalSpikes += 1
+			index+=1
 	return map
 
 func set_box(map: Dictionary, x: int, y: int):
@@ -316,10 +372,19 @@ func place_fire(map: Dictionary):
 	return map
 
 func place_enemies(map: Dictionary):
+	var enemyHealth: int = 0
+	match int(level/5):
+		0: enemyHealth = 3
+		1: enemyHealth = 1
+		2: enemyHealth = 2
+		3: enemyHealth = 1
+		4: enemyHealth = 2
+		5: enemyHealth = 2
+	var countEnemies: int = int(clamp(level/5, 0, 8))
 	var index: int = 0
 	var totalEnemies: int = 0
 	for i in map["map"]:
-		if totalEnemies > 1+int(clamp(level/5, 0, 10)): return map
+		if totalEnemies > countEnemies: return map
 		
 		if !mapCollision[i]:
 			randomize()
@@ -329,7 +394,8 @@ func place_enemies(map: Dictionary):
 				var types: Array = entityTranslate.keys(); types.erase("player")
 				var enemyTYPE: String = types[randi() % types.size()]
 				var enemyPOS: Dictionary = {"x": index % map["sx"], "y": int(index / map["sx"])}
-				map["entities"].append({"id": enemyID, "type": enemyTYPE, "pos": enemyPOS})
+				var enemyHEALTH: int = int(entityTranslate[enemyTYPE]["health"]*enemyHealth)
+				map["entities"].append({"id": enemyID, "type": enemyTYPE, "health": enemyHEALTH, "pos": enemyPOS})
 				totalEnemies += 1
 		index+=1
 	

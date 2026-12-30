@@ -8,6 +8,7 @@ var id: int
 var speed: int = 1
 var health: int = 0
 var damage: int = 0
+var stunned: bool = false
 
 var movement_script = preload("res://scripts/entities/movement.gd")
 
@@ -39,6 +40,10 @@ func create_movement():
 
 func make_move():
 	if Global.playerTurn || !main.find_entity_by_id(0) || !main.find_entity_by_id(id): return
+	if stunned:
+		stunned = false
+		Global.enemy_moved()
+		return
 	
 	var dx = main.find_entity_by_id(0)["pos"]["x"] - main.find_entity_by_id(id)["pos"]["x"]
 	var dy = main.find_entity_by_id(0)["pos"]["y"] - main.find_entity_by_id(id)["pos"]["y"]
@@ -117,7 +122,7 @@ func drop_item(itemTYPE: String):
 func draw_danger_tiles():
 	remove_danger_tiles()
 	
-	var dangerTileTexture: Texture = load("res://sprites/other/dangertile1.png")
+	var dangerTileTexture: Texture = load("res://sprites/other/dangertile2.png")
 	
 	var dts: Node2D = Node2D.new()
 	dts.name = "dts"
@@ -139,7 +144,7 @@ func draw_danger_tiles():
 		
 		dts.add_child(dt)
 		
-		tween.interpolate_property(dt, "modulate:a", 0.0, 0.5, 0.2)
+		tween.interpolate_property(dt, "modulate:a", 0.0, 0.3, 0.2)
 		tween.start()
 
 func remove_danger_tiles():

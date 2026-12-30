@@ -1,0 +1,43 @@
+[gd_scene load_steps=5 format=2]
+
+[sub_resource type="Curve" id=4]
+_data = [ Vector2( 0, 0 ), 0.0, 0.0, 0, 0, Vector2( 0.491206, 1 ), 0.0, 0.0, 0, 0, Vector2( 1, 0 ), 0.0, 0.0, 0, 0 ]
+
+[sub_resource type="Gradient" id=3]
+offsets = PoolRealArray( 0, 0.5, 1 )
+colors = PoolColorArray( 0, 0, 0, 0, 1, 1, 1, 0.75, 0, 0, 0, 0 )
+
+[sub_resource type="Curve" id=1]
+_data = [ Vector2( 0, 0.52454 ), 0.0, 0.0, 0, 0, Vector2( 0.747487, 0 ), 0.0, 0.0, 0, 0, Vector2( 0.863065, 1 ), 0.0, 0.0, 0, 0, Vector2( 1, 0 ), 0.0, 0.0, 0, 0 ]
+
+[sub_resource type="Gradient" id=2]
+offsets = PoolRealArray( 0, 0.598901, 1 )
+colors = PoolColorArray( 0, 0, 0, 1, 0.142857, 0.142857, 0.142857, 1, 1, 1, 1, 1 )
+
+[node name="particles" type="Node2D"]
+
+[node name="loc1" type="CPUParticles2D" parent="."]
+visible = false
+amount = 32
+lifetime = 2.0
+preprocess = 10.0
+speed_scale = 0.2
+emission_shape = 2
+emission_rect_extents = Vector2( 32, 32 )
+gravity = Vector2( 8, -2 )
+scale_amount_curve = SubResource( 4 )
+color_ramp = SubResource( 3 )
+
+[node name="loc2" type="CPUParticles2D" parent="."]
+visible = false
+position = Vector2( 0, -24 )
+amount = 32
+preprocess = 1.0
+emission_shape = 2
+emission_rect_extents = Vector2( 32, 32 )
+gravity = Vector2( 0, 32 )
+scale_amount = 2.0
+scale_amount_random = 1.0
+scale_amount_curve = SubResource( 1 )
+color = Color( 1, 1, 1, 0.75 )
+color_ramp = SubResource( 2 )

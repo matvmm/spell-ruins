@@ -2,7 +2,9 @@ extends CanvasLayer
 
 var inspecting: bool = false
 var pickedItem: Dictionary = {}
+var fadingButtons: bool = false
 
+onready var tween: Tween
 onready var left_right = $"left&right"
 onready var staff_button = $"left&right/staff_button"
 onready var info_button = $"left&right/info_button"
@@ -44,10 +46,12 @@ func _ready():
 		var button = get_node("left&right/staff/" + i)
 		button.connect("pressed", self, "_on_staff_slot_pressed", [i])
 	
+	create_tween()
 	draw_buttons()
 	draw_staff()
 	draw_health()
 	draw_level()
+#	draw_left_or_right(false)
 
 func _input(event):
 	if Input.is_action_just_pressed("INFO"):
@@ -55,7 +59,6 @@ func _input(event):
 
 
 
-# staff ui
 # logic
 func _on_new_game_button_pressed():
 	Global.fade_screen(0.0, 1.0, "res://scenes/main.tscn")
@@ -165,3 +168,16 @@ func draw_level():
 func draw_buttons():
 	staff_button.visible = Global.settings["show_staff_button"]
 	info_button.visible = Global.settings["show_info_button"]
+
+func draw_left_or_right(leftright: bool = false):
+	healthbar.get_parent().set_anchors_preset(Control.PRESET_BOTTOM_LEFT if leftright else Control.PRESET_BOTTOM_RIGHT)
+	left_right.set_anchors_preset(Control.PRESET_RIGHT_WIDE if leftright else Control.PRESET_LEFT_WIDE)
+	
+	left_right.rect_position.x = 204 if leftright else 0
+	staff_button.rect_position.x = -32 if leftright else 4
+	healthbar.get_parent().rect_position.x = 4 if leftright else 108
+
+func create_tween():
+	var nTween: Tween = Tween.new()
+	add_child(nTween)
+	tween = nTween
