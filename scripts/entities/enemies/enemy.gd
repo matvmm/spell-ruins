@@ -10,6 +10,13 @@ var health: int = 0
 var damage: int = 0
 var stunned: bool = false
 
+# multipleAttack
+var nowAttack: int = 0
+
+# spawnEntity
+var nowSpawnRate: int = 0
+var nowSpawnPos: int = 0
+
 var movement_script = preload("res://scripts/entities/movement.gd")
 
 onready var main: Node2D = get_parent()
@@ -54,12 +61,28 @@ func make_move():
 		step_to_attack(dx, dy)
 		draw_danger_tiles()
 	
+	if Global.entityTranslate[type].has("multipleAttacks"):
+		nowAttack = (nowAttack + 1) % Global.entityTranslate[type]["attacks"].size()
+		draw_danger_tiles()
+	
+	var didSpawn: bool = false
+	if Global.entityTranslate[type].has("spawnEntityRate"):
+		nowSpawnRate = (nowSpawnRate + 1) % Global.entityTranslate[type]["spawnEntityRate"]
+	if Global.entityTranslate[type].has("spawnEntityType") && Global.entityTranslate[type].has("spawnEntityType"):
+		if nowSpawnRate == 0:
+			spawn_entity(Global.entityTranslate[type]["spawnEntityType"], Global.entityTranslate[type]["spawnEntityPos"])
+			didSpawn = true
+	if Global.entityTranslate[type].get("dieAfterSpawn", false) && didSpawn:
+		Global.enemy_moved()
+		die()
+		return
+	
 	Global.enemy_moved()
 
 func step_to_attack(dx, dy):
 	var bx = dx
 	var by = dy
-	for i in Global.entityTranslate[type]["attacks"]:
+	for i in current_attacks():
 		if max(abs(dx - i.x), abs(dy - i.y)) < max(abs(bx), abs(by)):
 			bx = dx - i.x
 			by = dy - i.y
@@ -76,11 +99,35 @@ func attack(dx, dy):
 	Global.player["health"] -= damage
 	Global.emit_signal("playerDamage")
 
+func current_attacks():
+	var data: Dictionary = Global.entityTranslate[type]
+	if data.has("multipleAttacks"):
+		return data["attacks"][nowAttack]
+	return data["attacks"]
+
 func can_attack(dx, dy):
-	for i in Global.entityTranslate[type]["attacks"]:
+	for i in current_attacks():
 		if i["x"] == dx && i["y"] == dy:
 			return true
 	return false
+
+func spawn_entity(type: String, positions: Array):
+	var pos: Dictionary  = main.find_entity_by_id(id)["pos"]
+	var poss: Dictionary = positions[nowSpawnPos]
+	var newID: int = 0; for e in main.map["entities"]: newID = int(max(newID, e["id"] + 1))
+	var e: Dictionary = {
+		"id": newID,
+		"type": type,
+		"pos": {
+			"x": pos["x"]+poss["x"],
+			"y": pos["y"]+poss["y"]
+		}
+	}
+	
+	main.map["entities"].append(e)
+	main.create_entity(e)
+	
+	nowSpawnPos = (nowSpawnPos + 1) % positions.size()
 
 func change_health(change: int):
 	health += change
@@ -97,6 +144,19 @@ func die():
 	randomize()
 	var random: int = randi()%6
 	if random == 0: drop_item("heal")
+	
+	if Global.entityTranslate[type].has("boss"):
+		var pos: Dictionary = main.find_entity_by_id(id)["pos"]
+		var h: Dictionary = {
+			"id": main.map["items"].size(),
+			"type": "godcrystal",
+			"pos": {
+				"x": pos["x"],
+				"y": pos["y"]
+			}
+		}
+		main.map["items"].append(h)
+		main.create_item(h)
 	
 	for i in main.map["entities"].size():
 		if main.map["entities"][i]["id"] == id:
@@ -128,7 +188,7 @@ func draw_danger_tiles():
 	dts.name = "dts"
 	add_child(dts)
 	
-	for i in Global.entityTranslate[type]["attacks"]:
+	for i in current_attacks():
 		var pos: Dictionary = main.find_entity_by_id(id)["pos"]
 		var dtpos: Dictionary = {"x": pos["x"] + i["x"], "y": pos["y"] + i["y"]}
 		
@@ -183,22 +243,43 @@ func draw_self():
 	
 	if !get_node_or_null("s"): create_self_sprite()
 	
-	tween.interpolate_property(s, "position", s.position, Vector2(pos.x * Global.TILESIZE, pos.y * Global.TILESIZE), 0.2, Tween.TRANS_BACK, Tween.EASE_OUT)
+	tween.interpolate_property(s, "position", s.position, Vector2(pos.x * Global.TILESIZE, pos.y * Global.TILESIZE)-s.offset, 0.2, Tween.TRANS_BACK, Tween.EASE_OUT)
 	tween.start()
 
 func create_self_sprite():
 	if get_node_or_null("s"): return
 	
+	var pos = main.find_entity_by_id(id)["pos"]
 	var nS: Sprite = Sprite.new()
 	
 	nS.texture = texture
 	nS.centered = false
+	nS.offset = Vector2(-8, -16)
+	nS.position = Vector2(pos.x * Global.TILESIZE, pos.y * Global.TILESIZE)-nS.offset
 	nS.z_index = 1
+	nS.modulate.a = 0.0
 	nS.scale = nS.texture.get_size() / (Vector2.ONE*Global.TILESIZE)
 	
 	add_child(nS)
 	s = nS
 	s.name = "s"
+	
+	var t: Tween = Tween.new()
+	add_child(t)
+	t.interpolate_property(s, "scale", Vector2(0.95, 1.00), Vector2(1.00, 0.95), 0.8, Tween.TRANS_CIRC, Tween.EASE_IN_OUT)
+	t.interpolate_property(s, "scale", Vector2(1.00, 0.95), Vector2(0.95, 1.00), 0.8, Tween.TRANS_CIRC, Tween.EASE_IN_OUT, 0.8)
+	t.repeat = true
+	t.start()
+	
+	var time: float = 0.2
+	randomize()
+	var randomPOS: Vector2 = Vector2(rand_range(-64.0, 32.0), rand_range(-64.0, 32.0))
+	var randomROT: float = rand_range(-0.5, 0.5)
+	tween.interpolate_property(s, "scale", s.scale+Vector2.ONE*1.5, s.scale, time, Tween.TRANS_CIRC, Tween.EASE_OUT)
+	tween.interpolate_property(s, "modulate:a", s.modulate.a, 1.0, time)
+	tween.interpolate_property(s, "position", s.position+randomPOS, s.position, time, Tween.TRANS_CIRC, Tween.EASE_OUT)
+	tween.interpolate_property(s, "rotation", randomROT, s.rotation, time, Tween.TRANS_CIRC, Tween.EASE_OUT)
+	tween.start()
 
 func create_tween():
 	var nTween: Tween = Tween.new()

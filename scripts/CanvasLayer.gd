@@ -27,6 +27,7 @@ onready var change_module_2 = $change_module_menu/module_2
 onready var game_over_screen = $game_over_screen
 onready var new_game_button = $game_over_screen/vbox/new_game_button
 onready var main_menu_button = $game_over_screen/vbox/main_menu_button
+onready var event_label = $top/eventLabel
 
 
 func _ready():
@@ -48,6 +49,7 @@ func _ready():
 	
 	create_tween()
 	draw_buttons()
+	draw_smartphone_top()
 	draw_staff()
 	draw_health()
 	draw_level()
@@ -66,6 +68,7 @@ func _on_new_game_button_pressed():
 	Global.level = 1
 	Global.player = Global.defPlayer.duplicate(true)
 	Global.playerTurn = true
+	Global.foundedPartsRingOfTheGods = 0
 
 func _on_main_menu_pressed():
 	return
@@ -93,6 +96,22 @@ func _on_staff_slot_pressed(slot: String):
 
 
 # drawing
+func draw_smartphone_top():
+	level_label.get_parent().get_parent().rect_position.y = 24 if Global.settings["smartphone_top"] else 0
+
+func draw_event(eText: String, eTime: float = 10.0):
+	event_label.bbcode_text = "[center]"+eText
+	event_label.modulate.a = 0.0
+	event_label.show()
+	
+	tween.interpolate_property(event_label, "modulate:a", event_label.modulate.a, 1.0, 0.5)
+	tween.start()
+	
+	yield(get_tree().create_timer(eTime+0.5), "timeout")
+	
+	tween.interpolate_property(event_label, "modulate:a", event_label.modulate.a, 0.0, 0.5)
+	tween.start()
+
 func _on_player_reloading():
 	staff_button.modulate = Color(0.5, 0.5, 0.5, 1.00)
 	for i in ["top", "handle", "bottom", "extra"]:

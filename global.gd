@@ -20,8 +20,8 @@ var modules: Dictionary = {
 			"effects": {}, "actions": []},
 		{"name": "Recoil handle", "desc": "Pushes you 1 tile.", "txtr": Rect2(16, 16, 16, 16),
 			"effects": {}, "actions": [{"type": "recoil", "distance": 1}]},
-		{"name": "MEGA Recoil handle", "desc": "Pushes you 2 tiles, +1 damage.", "txtr": Rect2(32, 16, 16, 16),
-			"effects": {"effectDamage": 1}, "actions": [{"type": "recoil", "distance": 2}]},
+		{"name": "MEGA Recoil handle", "desc": "Pushes you 2 tiles.", "txtr": Rect2(32, 16, 16, 16),
+			"effects": {}, "actions": [{"type": "recoil", "distance": 2}]},
 		{"name": "Rush", "desc": "Swap places with the target.", "txtr": Rect2(48, 16, 16, 16),
 			"effects": {}, "actions": [{"type": "swap"}]},
 	],
@@ -86,6 +86,31 @@ var maps: Array = [
 		"items": []
 	},
 ]
+var mapsBoss: Array = [
+	{
+		"sx": 9, "sy": 11, "loc": 1,
+		"map": (
+			"# # # # D # # # #"+
+			"# i . . . . . i #"+
+			"# . . . . . . . #"+
+			"# . b . . . b . #"+
+			"# ^ . . . . . ^ #"+
+			"# ^ . . . . . ^ #"+
+			"# ^ . . . . . ^ #"+
+			"# . b . . . b . #"+
+			"# . . . . . . . #"+
+			"# i . . . . . i #"+
+			"# # # # d # # # #"
+		),
+		"entities": [
+			{"id": 0, "type": "player", "pos": {"x": 4, "y": 9}},
+			{"id": 1, "type": "spidermom", "pos": {"x": 4, "y": 2}},
+		],
+		"items": [],
+	},
+]
+
+
 
 var mapTranslate: Dictionary = {
 	".": 0,
@@ -131,6 +156,7 @@ var entityTranslate: Dictionary = {
 			{"x": 1, "y": 0}, {"x": -1, "y": 0},
 			{"x": 0, "y": 1}, {"x": 0, "y": -1},
 		],
+		"loc": [1],
 		"health": 1,
 		"damage": 1,
 		"speed": 1,
@@ -143,6 +169,7 @@ var entityTranslate: Dictionary = {
 			{"x": 1, "y": 1}, {"x": -1, "y": 1},
 			{"x": 1, "y": -1}, {"x": -1, "y": -1},
 		],
+		"loc": [1],
 		"health": 1,
 		"damage": 1,
 		"speed": 2,
@@ -161,15 +188,62 @@ var entityTranslate: Dictionary = {
 #			{"x": 5, "y": 0}, {"x": -5, "y": 0},
 #			{"x": 0, "y": 5}, {"x": 0, "y": -5},
 		],
+		"loc": [1],
 		"health": 1,
 		"damage": 1,
 		"speed": 1,
 	},
+	"spidermom": {
+		"name": "Spider Mom",
+		"desc": "Not just a spider mom.",
+		"txtr": preload("res://sprites/entities/enemies/spidermom1.png"),
+		"attacks": [],
+		"loc": [1],
+		"boss": true,
+		"spawnEntityType": "spideregg",
+		"spawnEntityPos": [
+			{"x": -1, "y": 0}, {"x": 1, "y": 0},
+			{"x": 0, "y": -1}, {"x": 0, "y": 1},
+		],
+		"spawnEntityRate": 4,
+		"health": 5,
+		"damage": 0,
+		"speed": 0,
+	},
+	"spideregg": {
+		"name": "Spider egg.",
+		"desc": "Will hatch into a spider soon.",
+		"txtr": preload("res://sprites/entities/enemies/spideregg1.png"),
+		"attacks": [],
+		"loc": [2],
+		"health": 1,
+		"damage": 0,
+		"speed": 0,
+		"spawnEntityType": "spider",
+		"spawnEntityRate": 3,
+		"spawnEntityPos": [{"x": 0, "y": 0}],
+		"dieAfterSpawn": true,
+	},
 	"mage": {
 		"name": "Mage",
 		"desc": "Just a mage.",
-		"txtr": preload("res://sprites/entities/enemies/bowman1.png"),
-		"attacks": [],
+		"txtr": preload("res://sprites/entities/enemies/mage1.png"),
+		"attacks": [
+			[
+				{"x": 1, "y": 1}, {"x": 2, "y": 2},
+				{"x": -1, "y": 1}, {"x": -2, "y": 2},
+				{"x": 1, "y": -1}, {"x": 2, "y": -2},
+				{"x": -1, "y": -1}, {"x": -2, "y": -2},
+			],
+			[
+				{"x": 0, "y": 1}, {"x": 0, "y": 2},
+				{"x": 1, "y": 0}, {"x": 2, "y": 0},
+				{"x": 0, "y": -1}, {"x": 0, "y": -2},
+				{"x": -1, "y": 0}, {"x": -2, "y": 0},
+			],
+		],
+		"loc": [2],
+		"multipleAttacks": true,
 		"health": 1,
 		"damage": 1,
 		"speed": 1,
@@ -185,6 +259,11 @@ var itemTranslate: Dictionary = {
 		"name": "Module",
 		"desc": "Staff module.",
 		"txtr": Rect2(16, 0, 16, 16),
+	},
+	"godcrystal": {
+		"name": "God crystal.",
+		"desc": "Gives you random power.",
+		"txtr": Rect2(32, 0, 16, 16),
 	},
 }
 
@@ -216,11 +295,13 @@ var defPlayer: Dictionary = player.duplicate(true)
 var settings: Dictionary = {
 	"show_staff_button": true,
 	"show_info_button": false,
+	"smartphone_top": false,
 }
 
 # global stats
 var level: int = 1
 var loc: int = 1
+var foundedPartsRingOfTheGods: int = 0
 var playerTurn: bool = true
 var enemiesToMove: int = 0
 signal playerMoved
@@ -233,10 +314,13 @@ signal roomClear
 
 
 func check_location():
-	loc = 1+int(level/10)
+	loc = 1+int((level-1)/10)
 
 func generate_map(sx: int = -1, sy: int = -1):
 	check_location()
+	
+	if level in [10, 20, 30, 40, 50]:
+		return boss_map()
 	
 	randomize()
 	if sx < 0: sx = 6 + randi() % 5
@@ -283,6 +367,8 @@ func generate_map(sx: int = -1, sy: int = -1):
 	
 	return fmap
 
+func boss_map():
+	return mapsBoss[loc-1]
 
 var shapes: Array = [
 	[[0, 0], [0, 1], [1, 1]],
@@ -293,14 +379,7 @@ var shapes: Array = [
 	[[0, 0]],
 ]
 func place_boxes(map: Dictionary):
-	var countBoxes: int = 0
-	match int(level/5):
-		0: countBoxes = 2+randi()%5
-		1: countBoxes = 1+randi()%2
-		2: countBoxes = 2+randi()%6
-		3: countBoxes = 2+randi()%6
-		4: countBoxes = 2+randi()%6
-		5: countBoxes = 2+randi()%6
+	var countBoxes: int = 2+randi()%6
 	
 	for i in countBoxes:
 		var x = 1 + randi() % int(map["sx"]/2)
@@ -312,14 +391,7 @@ func place_boxes(map: Dictionary):
 	return map
 
 func place_spikes(map: Dictionary):
-	var countSpikes: int = 0
-	match int(level/5):
-		0: countSpikes = 2+randi()%3
-		1: countSpikes = 6+randi()%8
-		2: countSpikes = 3+randi()%5
-		3: countSpikes = 4+randi()%2
-		4: countSpikes = 1+randi()%4
-		5: countSpikes = 2+randi()%2
+	var countSpikes: int = 2+randi()%6
 	
 	var totalSpikes: int = 0
 	while countSpikes > totalSpikes:
@@ -372,32 +444,30 @@ func place_fire(map: Dictionary):
 	return map
 
 func place_enemies(map: Dictionary):
-	var enemyHealth: int = 0
-	match int(level/5):
-		0: enemyHealth = 3
-		1: enemyHealth = 1
-		2: enemyHealth = 2
-		3: enemyHealth = 1
-		4: enemyHealth = 2
-		5: enemyHealth = 2
-	var countEnemies: int = int(clamp(level/5, 0, 8))
-	var index: int = 0
-	var totalEnemies: int = 0
-	for i in map["map"]:
-		if totalEnemies > countEnemies: return map
-		
-		if !mapCollision[i]:
-			randomize()
-			var roll: int = randi() % 100
-			if roll < 7:
-				var enemyID: int = map["entities"].size()
-				var types: Array = entityTranslate.keys(); types.erase("player")
-				var enemyTYPE: String = types[randi() % types.size()]
-				var enemyPOS: Dictionary = {"x": index % map["sx"], "y": int(index / map["sx"])}
-				var enemyHEALTH: int = int(entityTranslate[enemyTYPE]["health"]*enemyHealth)
-				map["entities"].append({"id": enemyID, "type": enemyTYPE, "health": enemyHEALTH, "pos": enemyPOS})
-				totalEnemies += 1
-		index+=1
+	var enemyHealth: int = 1
+	var countEnemies: int = int(clamp(1 + level/5, 1, 8))
+	
+	var types: Array = []
+	for i in entityTranslate:
+		var data: Dictionary = entityTranslate[i]
+		if i == "player" || data.has("boss"): continue
+		if map["loc"] in data.get("loc", []):
+			types.append(i)
+	if types.empty(): return map
+	
+	var free: Array = []
+	for i in map["map"].length():
+		if mapCollision[map["map"][i]]: continue
+		var x: int = i % int(map["sx"])
+		var y: int = int(i / map["sx"])
+		if max(abs(x - map["entities"][0]["pos"]["x"]), abs(y - map["entities"][0]["pos"]["y"])) <= 2: continue
+		free.append({"x": x, "y": y})
+	free.shuffle()
+	
+	for i in int(min(countEnemies, free.size())):
+		var enemyTYPE: String = types[randi() % types.size()]
+		var enemyHEALTH: int = int(entityTranslate[enemyTYPE]["health"] * enemyHealth)
+		map["entities"].append({"id": map["entities"].size(), "type": enemyTYPE, "health": enemyHEALTH, "pos": free[i]})
 	
 	return map
 

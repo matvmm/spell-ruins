@@ -210,6 +210,7 @@ autowrap = true
 
 [node name="top" type="Control" parent="."]
 anchor_right = 1.0
+margin_bottom = 32.0
 rect_min_size = Vector2( 0, 32 )
 mouse_filter = 2
 
@@ -237,6 +238,17 @@ custom_fonts/font = ExtResource( 5 )
 text = "XXX"
 align = 2
 valign = 1
+
+[node name="eventLabel" type="RichTextLabel" parent="top"]
+visible = false
+anchor_right = 1.0
+margin_top = 4.0
+margin_bottom = 36.0
+rect_min_size = Vector2( 0, 48 )
+mouse_filter = 2
+bbcode_enabled = true
+bbcode_text = "[center]eventLabel"
+text = "eventLabel"
 
 [node name="bg" type="ColorRect" parent="."]
 visible = false

@@ -507,7 +507,7 @@ func draw_self():
 	
 	if !get_node_or_null("s"): create_self_sprite()
 	
-	tween.interpolate_property(s, "position", s.position, Vector2(pos.x * Global.TILESIZE, pos.y * Global.TILESIZE), 0.2, Tween.TRANS_BACK, Tween.EASE_OUT)
+	tween.interpolate_property(s, "position", s.position, Vector2(pos.x * Global.TILESIZE, pos.y * Global.TILESIZE)-s.offset, 0.2, Tween.TRANS_BACK, Tween.EASE_OUT)
 	tween.start()
 
 func create_self_sprite():
@@ -517,12 +517,20 @@ func create_self_sprite():
 	
 	nS.texture = texture
 	nS.centered = false
+	nS.offset = Vector2(-8, -16)
 	nS.z_index = 1
 	nS.scale = nS.texture.get_size() / (Vector2.ONE*Global.TILESIZE)
 	
 	add_child(nS)
 	s = nS
 	s.name = "s"
+	
+	var t: Tween = Tween.new()
+	add_child(t)
+	t.interpolate_property(s, "scale", Vector2(0.95, 1.00), Vector2(1.00, 0.95), 0.8, Tween.TRANS_CIRC, Tween.EASE_IN_OUT)
+	t.interpolate_property(s, "scale", Vector2(1.00, 0.95), Vector2(0.95, 1.00), 0.8, Tween.TRANS_CIRC, Tween.EASE_IN_OUT, 0.8)
+	t.repeat = true
+	t.start()
 
 func create_tween():
 	var nTween: Tween = Tween.new()

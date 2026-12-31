@@ -167,14 +167,17 @@ func inspect(pos: Dictionary):
 # camera
 # logic
 func create_camera():
-	var m: Dictionary = map
 	var c: Camera2D = Camera2D.new()
 	
 	c.set_script(camera_script)
 	c.rotating = true
-	c.position = Vector2(m["sx"]/2*Global.TILESIZE, m["sy"]/2*Global.TILESIZE)
-	var biggestsize: float = m["sx"] if m["sx"] > m["sy"] else m["sy"]
-	c.zoom = Vector2(biggestsize * Global.TILESIZE * 0.005, biggestsize * Global.TILESIZE * 0.005)
+	
+	var room: Vector2 = Vector2(map["sx"], map["sy"]) * Global.TILESIZE
+	c.position = room / 2.0
+	
+	var view: Vector2 = get_viewport_rect().size
+	var z: float = max(room.x / view.x, room.y / view.y) * 1.25
+	c.zoom = Vector2(z, z)
 	c.current = true
 	c.name = "camera"
 	
