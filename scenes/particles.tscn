@@ -31,7 +31,7 @@ color_ramp = SubResource( 3 )
 [node name="loc2" type="CPUParticles2D" parent="."]
 visible = false
 position = Vector2( 0, -24 )
-amount = 32
+amount = 16
 preprocess = 1.0
 emission_shape = 2
 emission_rect_extents = Vector2( 32, 32 )

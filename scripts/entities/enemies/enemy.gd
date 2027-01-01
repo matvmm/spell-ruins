@@ -141,11 +141,17 @@ func change_health(change: int):
 	if health <= 0: die()
 
 func die():
+	var isboss: bool = Global.entityTranslate[type].has("boss")
+	
 	randomize()
 	var random: int = randi()%6
-	if random == 0: drop_item("heal")
+	if random == 0 && !isboss: drop_item("heal")
 	
-	if Global.entityTranslate[type].has("boss"):
+	var givegold: int = 1 + randi() % int(max(1, int(Global.level / 10.0 * (2.0 if isboss else 1.0)) + 1))
+	Global.player["gold"] += givegold
+	Global.emit_signal("playerGold")
+	
+	if isboss:
 		var pos: Dictionary = main.find_entity_by_id(id)["pos"]
 		var h: Dictionary = {
 			"id": main.map["items"].size(),
@@ -264,12 +270,7 @@ func create_self_sprite():
 	s = nS
 	s.name = "s"
 	
-	var t: Tween = Tween.new()
-	add_child(t)
-	t.interpolate_property(s, "scale", Vector2(0.95, 1.00), Vector2(1.00, 0.95), 0.8, Tween.TRANS_CIRC, Tween.EASE_IN_OUT)
-	t.interpolate_property(s, "scale", Vector2(1.00, 0.95), Vector2(0.95, 1.00), 0.8, Tween.TRANS_CIRC, Tween.EASE_IN_OUT, 0.8)
-	t.repeat = true
-	t.start()
+	draw_idle_animation()
 	
 	var time: float = 0.2
 	randomize()
@@ -280,6 +281,14 @@ func create_self_sprite():
 	tween.interpolate_property(s, "position", s.position+randomPOS, s.position, time, Tween.TRANS_CIRC, Tween.EASE_OUT)
 	tween.interpolate_property(s, "rotation", randomROT, s.rotation, time, Tween.TRANS_CIRC, Tween.EASE_OUT)
 	tween.start()
+
+func draw_idle_animation():
+	var t: Tween = Tween.new()
+	add_child(t)
+	t.interpolate_property(s, "scale", Vector2(0.90, 1.00), Vector2(1.00, 0.90), 1.5, Tween.TRANS_CIRC, Tween.EASE_IN_OUT)
+	t.interpolate_property(s, "scale", Vector2(1.00, 0.90), Vector2(0.90, 1.00), 1.5, Tween.TRANS_CIRC, Tween.EASE_IN_OUT, 0.8)
+	t.repeat = true
+	t.start()
 
 func create_tween():
 	var nTween: Tween = Tween.new()

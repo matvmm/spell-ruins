@@ -44,8 +44,8 @@ var modules: Dictionary = {
 			"effects": {}, "actions": [{"type": "push"}]},
 		{"name": "MEGA Push crystal", "desc": "Knocks the target back on 2 tiles! but -1 damage.", "txtr": Rect2(64-48, 48, 16, 16),
 			"effects": {}, "actions": [{"type": "push", "distance": 2}]},
-		{"name": "Blast", "desc": "Hits nearby tiles. You too.", "txtr": Rect2(80, 48, 16, 16),
-			"effects": {}, "actions": [{"type": "blast"}]},
+		{"name": "Blast", "desc": "Hits nearby tiles. You too. +1 reload", "txtr": Rect2(80, 48, 16, 16),
+			"effects": {"effectReloadingTime": +1}, "actions": [{"type": "blast"}]},
 	],
 }
 
@@ -156,7 +156,7 @@ var entityTranslate: Dictionary = {
 			{"x": 1, "y": 0}, {"x": -1, "y": 0},
 			{"x": 0, "y": 1}, {"x": 0, "y": -1},
 		],
-		"loc": [1],
+		"loc": [1, 2],
 		"health": 1,
 		"damage": 1,
 		"speed": 1,
@@ -279,6 +279,7 @@ var player: Dictionary = {
 	"name": "Anya",
 	"health": 5,
 	"maxhealth": 5,
+	"gold": 0,
 	"modules": {
 		"top"   : 0,
 		"handle": 2,
@@ -299,7 +300,7 @@ var settings: Dictionary = {
 }
 
 # global stats
-var level: int = 1
+var level: int = 9
 var loc: int = 1
 var foundedPartsRingOfTheGods: int = 0
 var playerTurn: bool = true
@@ -310,6 +311,7 @@ signal playerDamage
 signal playerReloading
 signal playerReloaded
 signal playerChangeHealth
+signal playerGold
 signal roomClear
 
 

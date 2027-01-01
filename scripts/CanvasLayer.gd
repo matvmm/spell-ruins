@@ -15,6 +15,7 @@ onready var staff_extra = $"left&right/staff/extra"
 onready var healthbar = $bottom/health/healthbar
 onready var health_label = $bottom/health/health_label
 onready var level_label = $top/level/Label
+onready var gold_label = $top/gold/Label
 onready var info_window = $info_window
 onready var info_icon = $info_window/vbox/hbox/icon
 onready var info_name_label = $info_window/vbox/hbox/name_label
@@ -43,6 +44,7 @@ func _ready():
 	new_game_button.connect("pressed", self, "_on_new_game_button_pressed")
 	main_menu_button.connect("pressed", self, "_on_main_menu_button_pressed")
 	info_bg.connect("pressed", self, "info_bg_pressed")
+	Global.connect("playerGold", self, "draw_gold")
 	for i in ["top", "handle", "bottom", "extra"]:
 		var button = get_node("left&right/staff/" + i)
 		button.connect("pressed", self, "_on_staff_slot_pressed", [i])
@@ -53,6 +55,7 @@ func _ready():
 	draw_staff()
 	draw_health()
 	draw_level()
+	draw_gold()
 #	draw_left_or_right(false)
 
 func _input(event):
@@ -183,6 +186,8 @@ func draw_health():
 
 func draw_level():
 	level_label.text = str(Global.level)
+func draw_gold():
+	gold_label.text = str(Global.player["gold"])
 
 func draw_buttons():
 	staff_button.visible = Global.settings["show_staff_button"]

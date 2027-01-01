@@ -525,10 +525,13 @@ func create_self_sprite():
 	s = nS
 	s.name = "s"
 	
+	draw_idle_animation()
+
+func draw_idle_animation():
 	var t: Tween = Tween.new()
 	add_child(t)
-	t.interpolate_property(s, "scale", Vector2(0.95, 1.00), Vector2(1.00, 0.95), 0.8, Tween.TRANS_CIRC, Tween.EASE_IN_OUT)
-	t.interpolate_property(s, "scale", Vector2(1.00, 0.95), Vector2(0.95, 1.00), 0.8, Tween.TRANS_CIRC, Tween.EASE_IN_OUT, 0.8)
+	t.interpolate_property(s, "scale", Vector2(0.90, 1.00), Vector2(1.00, 0.90), 1.5, Tween.TRANS_CIRC, Tween.EASE_IN_OUT)
+	t.interpolate_property(s, "scale", Vector2(1.00, 0.90), Vector2(0.90, 1.00), 1.5, Tween.TRANS_CIRC, Tween.EASE_IN_OUT, 0.8)
 	t.repeat = true
 	t.start()
 
