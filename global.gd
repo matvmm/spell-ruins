@@ -12,40 +12,48 @@ var modules: Dictionary = {
 			"effects": {"effectDistance": 2}, "actions": []},
 		{"name": "Cool top", "desc": "+3 distance, +1 reload.", "txtr": Rect2(16, 0, 16, 16),
 			"effects": {"effectDistance": 3, "effectReloadingTime": 1}, "actions": []},
-		{"name": "Heavy top", "desc": "+1 damage, short range.", "txtr": Rect2(32, 0, 16, 16),
-			"effects": {"effectDamage": 1}, "actions": []},
+		{"name": "Heavy top", "desc": "+1 damage, shorter range.", "txtr": Rect2(32, 0, 16, 16),
+			"effects": {"effectDamage": 1, "effectDistance": -1}, "actions": []},
+		{"name": "Blast top", "desc": "Projectile explodes on impact. +1 reload.", "txtr": Rect2(48, 0, 16, 16),
+			"effects": {"effectReloadingTime": 1}, "actions": [{"type": "blast"}]},
 	],
 	"handle": [
 		{"name": "Default handle", "desc": "Just a handle.", "txtr": Rect2(0, 16, 16, 16),
 			"effects": {}, "actions": []},
 		{"name": "Recoil handle", "desc": "Pushes you 1 tile.", "txtr": Rect2(16, 16, 16, 16),
 			"effects": {}, "actions": [{"type": "recoil", "distance": 1}]},
-		{"name": "MEGA Recoil handle", "desc": "Pushes you 2 tiles.", "txtr": Rect2(32, 16, 16, 16),
+		{"name": "Strong recoil handle", "desc": "Pushes you 2 tiles.", "txtr": Rect2(32, 16, 16, 16),
 			"effects": {}, "actions": [{"type": "recoil", "distance": 2}]},
 		{"name": "Rush", "desc": "Swap places with the target.", "txtr": Rect2(48, 16, 16, 16),
 			"effects": {}, "actions": [{"type": "swap"}]},
+		{"name": "Phantom step", "desc": "Swap with target, then step back 1 tile. +1 reload.", "txtr": Rect2(64, 16, 16, 16),
+			"effects": {"effectReloadingTime": 1}, "actions": [{"type": "swap"}, {"type": "recoil", "distance": 1}]},
 	],
 	"bottom": [
 		{"name": "Default bottom", "desc": "Just a bottom.", "txtr": Rect2(0, 32, 16, 16),
 			"effects": {}, "actions": []},
-		{"name": "Long bottom", "desc": "+1 distance, +1 reload.", "txtr": Rect2(16, 32, 16, 16),
-			"effects": {"effectDistance": 1, "effectReloadingTime": 1}, "actions": []},
+		{"name": "Gravity bottom", "desc": "Pulls the target 1 tile closer. +1 damage.", "txtr": Rect2(16, 32, 16, 16),
+			"effects": {"effectDamage": 1}, "actions": [{"type": "pull", "distance": 1}]},
 		{"name": "Light bottom", "desc": "-1 reload, -1 distance.", "txtr": Rect2(32, 32, 16, 16),
 			"effects": {"effectDistance": -1, "effectReloadingTime": -1}, "actions": []},
+		{"name": "Freeze bottom", "desc": "Freezes the target for 1 turn. +1 reload.", "txtr": Rect2(64, 32, 16, 16),
+			"effects": {"effectReloadingTime": 1}, "actions": [{"type": "stun", "turns": 1}]},
+		{"name": "Knockback bottom", "desc": "Knocks the target back 1 tile.", "txtr": Rect2(48, 32, 16, 16),
+			"effects": {}, "actions": [{"type": "push"}]},
 	],
 	"extra": [
 		{"name": "Nothing", "desc": "Nothing.", "txtr": Rect2(0, 48, 16, 16),
 			"effects": {}, "actions": []},
 		{"name": "Power crystal", "desc": "+1 damage, +2 reload.", "txtr": Rect2(16, 48, 16, 16),
 			"effects": {"effectDamage": 1, "effectReloadingTime": 2}, "actions": []},
-		{"name": "Kickback charm", "desc": "Push 1 tile, -1 reload.", "txtr": Rect2(32, 48, 16, 16),
+		{"name": "Kickback charm", "desc": "Pushes you 1 tile, -1 reload.", "txtr": Rect2(32, 48, 16, 16),
 			"effects": {"effectReloadingTime": -1}, "actions": [{"type": "recoil", "distance": 1}]},
 		{"name": "Push crystal", "desc": "Knocks the target back.", "txtr": Rect2(48, 48, 16, 16),
 			"effects": {}, "actions": [{"type": "push"}]},
-		{"name": "MEGA Push crystal", "desc": "Knocks the target back on 2 tiles! but -1 damage.", "txtr": Rect2(64-48, 48, 16, 16),
-			"effects": {}, "actions": [{"type": "push", "distance": 2}]},
-		{"name": "Blast", "desc": "Hits nearby tiles. You too. +1 reload", "txtr": Rect2(80, 48, 16, 16),
-			"effects": {"effectReloadingTime": +1}, "actions": [{"type": "blast"}]},
+		{"name": "Heavy push crystal", "desc": "Knocks the target back 2 tiles, -1 damage.", "txtr": Rect2(64, 48, 16, 16),
+			"effects": {"effectDamage": -1}, "actions": [{"type": "push", "distance": 2}]},
+		{"name": "Blast", "desc": "Hits nearby tiles. You too. +1 reload.", "txtr": Rect2(80, 48, 16, 16),
+			"effects": {"effectReloadingTime": 1}, "actions": [{"type": "blast"}]},
 	],
 }
 
@@ -272,6 +280,7 @@ var actionTranslate: Dictionary = {
 	"swap": "apply_swap",
 	"push": "apply_push",
 	"blast": "apply_blast",
+	"stun": "apply_stun",
 }
 
 # player stats
@@ -300,7 +309,7 @@ var settings: Dictionary = {
 }
 
 # global stats
-var level: int = 9
+var level: int = 1
 var loc: int = 1
 var foundedPartsRingOfTheGods: int = 0
 var playerTurn: bool = true
@@ -446,8 +455,8 @@ func place_fire(map: Dictionary):
 	return map
 
 func place_enemies(map: Dictionary):
-	var enemyHealth: int = 1
-	var countEnemies: int = int(clamp(1 + level/5, 1, 8))
+	var enemyHealth: int = loc
+	var countEnemies: int = int(clamp(1 + int((level-1) %10 /3), 1, 3))
 	
 	var types: Array = []
 	for i in entityTranslate:

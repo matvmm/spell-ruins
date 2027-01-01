@@ -282,6 +282,7 @@ func apply_recoil(action: Dictionary):
 	var entity = main.find_entity_by_id(id)
 	if entity == null: return
 	
+	var bpos: Dictionary = entity["pos"]
 	for i in distance:
 		var pos: Dictionary = entity["pos"]
 		var nextPOS: Dictionary = {"x": pos["x"] + dirX, "y": pos["y"] + dirY}
@@ -303,6 +304,7 @@ func apply_recoil(action: Dictionary):
 		get_node("s").flip_h = dirX < 0
 	
 	draw_self()
+	draw_recoil(bpos)
 
 func apply_blast(_action: Dictionary):
 	var damage = apply_staff_effects()["spellDamage"]
@@ -329,6 +331,7 @@ func apply_push(action: Dictionary):
 	if !mv.check_collisions(next, lastCastSpellTarget["id"]):
 		move_enemy(lastCastSpellTarget, next)
 		lastCastSpellTarget["node"].stunned = true
+		draw_recoil(lastCastSpellTarget["pos"])
 
 func apply_swap(_action: Dictionary):
 	if lastCastSpellTarget.empty(): return
@@ -374,8 +377,30 @@ func draw_blast(pos: Dictionary):
 	remove_child(allbs)
 	allbs.queue_free()
 
+func apply_stun(action: Dictionary):
+	if lastCastSpellTarget.empty(): return
+	if main.find_entity_by_id(lastCastSpellTarget["id"]) == null: return
+	
+	var turns: int = 1
+	if "turns" in action:
+		turns = action["turns"]
+	
+	lastCastSpellTarget["node"].stunnedTurns = turns
+
 func draw_recoil(pos: Dictionary):
-	return
+	var cr: Sprite = Sprite.new()
+	cr.texture = load("res://sprites/other/circle1.png")
+	cr.position = Vector2(pos["x"], pos["y"])*Global.TILESIZE + Vector2.ONE*int(Global.TILESIZE/2)
+	cr.modulate.a = 0.0
+	cr.scale = Vector2.ZERO
+	add_child(cr)
+	
+	tween.interpolate_property(cr, "scale", Vector2.ZERO, Vector2.ONE*2, 0.8, Tween.TRANS_CIRC, Tween.EASE_OUT)
+	tween.interpolate_property(cr, "modulate:a", 0.0, 1.0, 0.2)
+	tween.interpolate_property(cr, "modulate:a", 1.0, 0.0, 0.6, 0.2)
+	tween.start()
+	
+	get_tree().create_timer(0.9).connect("timeout", cr, "queue_free")
 
 
 

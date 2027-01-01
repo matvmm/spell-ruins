@@ -36,7 +36,7 @@ func use():
 			main.canvaslayer.show_change_module_menu(data)
 			return
 		"godcrystal":
-			Global.player["maxhealth"] += 3
+			Global.player["maxhealth"] = int(Global.player["maxhealth"]*1.5)
 			Global.player["health"] = Global.player["maxhealth"]
 			Global.emit_signal("playerChangeHealth")
 			Global.foundedPartsRingOfTheGods += 1

@@ -9,6 +9,7 @@ var speed: int = 1
 var health: int = 0
 var damage: int = 0
 var stunned: bool = false
+var stunnedTurns: int = 0
 
 # multipleAttack
 var nowAttack: int = 0
@@ -47,8 +48,15 @@ func create_movement():
 
 func make_move():
 	if Global.playerTurn || !main.find_entity_by_id(0) || !main.find_entity_by_id(id): return
+	if stunnedTurns > 0:
+		stunned = true
+		s.modulate = Color(0.5, 0.5, 0.5, 1.0)
+		stunnedTurns -= 1
+		Global.enemy_moved()
+		return
 	if stunned:
 		stunned = false
+		s.modulate = Color.white
 		Global.enemy_moved()
 		return
 	
