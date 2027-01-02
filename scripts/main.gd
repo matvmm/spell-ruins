@@ -6,6 +6,7 @@ var currentMapIndex: int = -1
 
 var player_script = preload("res://scripts/entities/player/player.gd")
 var enemy_script = preload("res://scripts/entities/enemies/enemy.gd")
+var trader_script = preload("res://scripts/entities/trader.gd")
 var item_script = preload("res://scripts/items/item.gd")
 var camera_script = preload("res://scripts/camera.gd")
 
@@ -78,6 +79,8 @@ func create_entity(entity: Dictionary):
 	var script: Script
 	if entity["type"] == "player":
 		script = player_script
+	elif entity["type"] == "trader":
+		script = trader_script
 	else:
 		script = enemy_script
 	
@@ -86,7 +89,7 @@ func create_entity(entity: Dictionary):
 	Nentity.type = entity["type"]
 	Nentity.id = entity["id"]
 	entity["node"] = Nentity
-	if entity.type == "player":
+	if entity.type == "player" || entity.type == "trader":
 		add_child(Nentity)
 		return
 	
@@ -102,6 +105,7 @@ func create_item(item: Dictionary):
 	Nitem.set_script(item_script)
 	Nitem.type = item["type"]
 	Nitem.id = item["id"]
+	if item.has("cost"): Nitem.cost = item["cost"]
 	item["node"] = Nitem
 	
 	add_child(Nitem)

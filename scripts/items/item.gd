@@ -1,8 +1,10 @@
+# -- Item.gd -- #
 extends Node
 
 var texture: Texture = preload("res://sprites/items/items1.png")
 
 var type: String
+var cost: int = -1
 var id: int
 
 onready var main: Node2D = get_tree().current_scene
@@ -13,6 +15,7 @@ onready var s: Sprite
 func _ready():
 	create_tween()
 	draw_self()
+	draw_cost()
 	draw_animation()
 
 
@@ -24,8 +27,16 @@ func use():
 		if i["id"] == id:
 			data = i
 			break
-	
 	if data.empty(): return
+	
+	if cost != -1:
+		if Global.player["gold"] < cost:
+			return
+		else:
+			Global.player["gold"] -= cost
+			Global.emit_signal("playerGold")
+			remove_cost()
+			cost = -1
 	
 	match type:
 		"heal":
@@ -89,6 +100,37 @@ func draw_self():
 	
 	add_child(Ns)
 	s = Ns
+
+func draw_cost():
+	if cost == -1: return
+	
+	var data: Dictionary
+	for i in main.map["items"].size():
+		if main.map["items"][i]["id"] == id:
+			data = main.map["items"][i]
+			break
+	
+	var cl: Label = Label.new()
+	cl.name = "cl"
+	
+	cl.add_font_override("font", load("res://fonts/small_font.tres"))
+	cl.text = str(cost) + " G"
+	cl.align = Label.ALIGN_CENTER
+	cl.valign = Label.VALIGN_TOP
+	cl.rect_size = Vector2(Global.TILESIZE, 8)
+	cl.rect_position = Vector2(
+		(data["pos"]["x"]*Global.TILESIZE),
+		(data["pos"]["y"]*Global.TILESIZE) + Global.TILESIZE*0.75
+	)
+	
+	add_child(cl)
+
+func remove_cost():
+	if !has_node("cl"): return
+	
+	var cl: Label = get_node("cl")
+	remove_child(cl)
+	cl.queue_free()
 
 func create_tween():
 	var nTween: Tween = Tween.new()

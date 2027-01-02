@@ -117,6 +117,48 @@ var mapsBoss: Array = [
 		"items": [],
 	},
 ]
+var mapTrader: Array = [
+	{
+		"sx": 7, "sy": 9, "loc": 1,
+		"map": (
+			#0 1 2 3 4 5 6
+			"# # # D # # #"+#0
+			"# i . . . i #"+#1
+			"# . . . . . #"+#2
+			"# . . . . . #"+#3
+			"# . . . . . #"+#4
+			"# . . . . . #"+#5
+			"# . . . . . #"+#6
+			"# i . . . i #"+#7
+			"# # # d # # #" #8
+		),
+		"entities": [
+			{"id": 0, "type": "player", "pos": {"x": 3, "y": 7}},
+			{"id": 1, "type": "trader", "pos": {"x": 3, "y": 4}},
+		],
+		"items": [],
+	},
+	{
+		"sx": 7, "sy": 9, "loc": 2,
+		"map": (
+			#0 1 2 3 4 5 6
+			"# # # D # # #"+#0
+			"# , . . . , #"+#1
+			"# . . . . . #"+#2
+			"# . . . . . #"+#3
+			"# . . . . . #"+#4
+			"# . . . . . #"+#5
+			"# . . . . . #"+#6
+			"# , . . . , #"+#7
+			"# # # d # # #" #8
+		),
+		"entities": [
+			{"id": 0, "type": "player", "pos": {"x": 3, "y": 7}},
+			{"id": 1, "type": "trader", "pos": {"x": 3, "y": 4}},
+		],
+		"items": [],
+	},
+]
 
 
 
@@ -156,6 +198,11 @@ var entityTranslate: Dictionary = {
 	"player": {
 		"name": "Player",
 	},
+	"trader": {
+		"name": "Trader",
+		"desc": "He paid his debt. Now he collects.",
+		"txtr": preload("res://sprites/entities/trader1.png"),
+	},
 	"skeleton": {
 		"name": "Skeleton",
 		"desc": "Just a skeleton.",
@@ -164,7 +211,7 @@ var entityTranslate: Dictionary = {
 			{"x": 1, "y": 0}, {"x": -1, "y": 0},
 			{"x": 0, "y": 1}, {"x": 0, "y": -1},
 		],
-		"loc": [1, 2],
+		"loc": [1],
 		"health": 1,
 		"damage": 1,
 		"speed": 1,
@@ -256,6 +303,35 @@ var entityTranslate: Dictionary = {
 		"damage": 1,
 		"speed": 1,
 	},
+	"slime": {
+		"name": "Slime",
+		"desc": "Splits into slimelets when killed.",
+		"txtr": preload("res://sprites/entities/enemies/slime1.png"),
+		"attacks": [
+			{"x": 1, "y": 0}, {"x": -1, "y": 0},
+			{"x": 0, "y": 1}, {"x": 0, "y": -1},
+		],
+		"loc": [2],
+		"health": 1,
+		"damage": 1,
+		"speed": 1,
+		"spawnEntityType": "slimelet",
+		"spawnEntityRate": 5,
+		"spawnEntityPos": [{"x": 0, "y": 0}],
+	},
+	"slimelet": {
+		"name": "Slimelet",
+		"desc": "A tiny slime.",
+		"txtr": preload("res://sprites/entities/enemies/slimelet1.png"),
+		"attacks": [
+#			{"x": 1, "y": 0}, {"x": -1, "y": 0},
+#			{"x": 0, "y": 1}, {"x": 0, "y": -1},
+		],
+		"loc": [],
+		"health": 1,
+		"damage": 1,
+		"speed": 1,
+	},
 }
 var itemTranslate: Dictionary = {
 	"heal": {
@@ -332,6 +408,8 @@ func generate_map(sx: int = -1, sy: int = -1):
 	
 	if level in [10, 20, 30, 40, 50]:
 		return boss_map()
+	if level in [5, 15, 25, 35, 45]:
+		return trader_map()
 	
 	randomize()
 	if sx < 0: sx = 6 + randi() % 5
@@ -380,6 +458,59 @@ func generate_map(sx: int = -1, sy: int = -1):
 
 func boss_map():
 	return mapsBoss[loc-1]
+func trader_map():
+	var map = mapTrader[loc-1]
+	
+	var totalItemsID: int = 0
+	var healCost: int = int(loc*2.5)
+	var moduleCost: int = loc*10
+	
+	for i in 2:
+		map["items"].append(
+			{
+				"id": totalItemsID,
+				"type": "heal",
+				"pos": {"x": 1+i, "y": 6}, 
+				"cost": healCost
+			})
+		totalItemsID+=1
+	for i in 2:
+		map["items"].append(
+			{
+				"id": totalItemsID,
+				"type": "heal",
+				"pos": {"x": 4+i, "y": 6}, 
+				"cost": healCost
+			})
+		totalItemsID+=1
+	
+	var slots: Array = ["extra", "bottom", "handle", "top"]
+	for i in slots.size():
+		var index: String = slots[i]
+		map["items"].append(
+			{
+				"id": totalItemsID,
+				"type": "module",
+				"index": randi()%modules[index].size(),
+				"slot": "top",
+				"pos": {"x": 1, "y": 2+i},
+				"cost": moduleCost
+		})
+		totalItemsID+=1
+	for i in slots.size():
+		var index: String = slots[i]
+		map["items"].append(
+			{
+				"id": totalItemsID,
+				"type": "module",
+				"index": randi()%modules[index].size(),
+				"slot": "top",
+				"pos": {"x": 5, "y": 2+i},
+				"cost": moduleCost
+		})
+		totalItemsID+=1
+	
+	return map
 
 var shapes: Array = [
 	[[0, 0], [0, 1], [1, 1]],
@@ -388,6 +519,7 @@ var shapes: Array = [
 	[[-1, 0], [1, 0], [0, 1], [0, -1]],
 	[[-1, 0], [1, 0]],
 	[[0, 0]],
+	[[2, 0], [-2, 0], [0, 2], [0, -2]],
 ]
 func place_boxes(map: Dictionary):
 	var countBoxes: int = 2+randi()%6
