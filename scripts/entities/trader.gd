@@ -15,7 +15,7 @@ func _ready():
 	draw_self()
 	hello_event()
 	
-	Global.connect("playerMoved", self, "make_move")
+#	Global.connect("playerMoved", self, "make_move")
 
 
 

@@ -459,7 +459,7 @@ func generate_map(sx: int = -1, sy: int = -1):
 func boss_map():
 	return mapsBoss[loc-1]
 func trader_map():
-	var map = mapTrader[loc-1]
+	var map: Dictionary = mapTrader[(loc - 1) % mapTrader.size()].duplicate(true)
 	
 	var totalItemsID: int = 0
 	var healCost: int = int(loc*2.5)
@@ -486,29 +486,21 @@ func trader_map():
 	
 	var slots: Array = ["extra", "bottom", "handle", "top"]
 	for i in slots.size():
-		var index: String = slots[i]
-		map["items"].append(
-			{
-				"id": totalItemsID,
-				"type": "module",
-				"index": randi()%modules[index].size(),
-				"slot": "top",
-				"pos": {"x": 1, "y": 2+i},
-				"cost": moduleCost
+		var slot: String = slots[i]
+		map["items"].append({
+			"id": totalItemsID, "type": "module",
+			"slot": slot, "index": randi() % modules[slot].size(),
+			"pos": {"x": 1, "y": 2 + i}, "cost": moduleCost,
 		})
-		totalItemsID+=1
+		totalItemsID += 1
 	for i in slots.size():
-		var index: String = slots[i]
-		map["items"].append(
-			{
-				"id": totalItemsID,
-				"type": "module",
-				"index": randi()%modules[index].size(),
-				"slot": "top",
-				"pos": {"x": 5, "y": 2+i},
-				"cost": moduleCost
+		var slot: String = slots[i]
+		map["items"].append({
+			"id": totalItemsID, "type": "module",
+			"slot": slot, "index": randi() % modules[slot].size(),
+			"pos": {"x": 5, "y": 2 + i}, "cost": moduleCost,
 		})
-		totalItemsID+=1
+		totalItemsID += 1
 	
 	return map
 
@@ -619,8 +611,9 @@ func place_enemies(map: Dictionary):
 func count_enemies():
 	var count = 0
 	for i in get_tree().current_scene.map["entities"]:
-		if i["type"] != "player":
-			count += 1
+		if i["type"] == "player" || i["type"] == "trader":
+			continue
+		count += 1
 	
 	if count <= 0:
 		emit_signal("roomClear")
